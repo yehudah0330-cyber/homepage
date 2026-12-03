@@ -86,7 +86,9 @@ export function DoctorPage() {
           <p className="doc-name">{d.name}</p>
           {d.title && <p className="doc-title">{d.title}</p>}
           {d.philosophy && <p className="lead-quote">“{d.philosophy}”</p>}
-          {d.career.length > 0 && <ul className="check-list">{d.career.map((c) => <li key={c}>{c}</li>)}</ul>}
+          {d.career.length > 0 && <><h2>약력</h2><ul className="check-list">{d.career.map((c) => <li key={c}>{c}</li>)}</ul></>}
+          {d.societies.length > 0 && <><h2>학회 활동</h2><ul className="check-list">{d.societies.map((c) => <li key={c}>{c}</li>)}</ul></>}
+          {d.papers.length > 0 && <><h2>주요 논문</h2><ul className="check-list">{d.papers.map((c) => <li key={c}>{c}</li>)}</ul></>}
           {!d.philosophy && d.career.length === 0 && <p>약력과 진료 철학은 곧 안내해 드리겠습니다.</p>}
         </div>
       </div>

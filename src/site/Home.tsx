@@ -136,7 +136,17 @@ export default function SiteHome() {
               ))}
             </ol>
           </div>
-          <div className="cx-center" data-reveal><Link className="cx-btn glass cx-magnet" to="/about/doctor">의료진 소개 보기</Link></div>
+        </div>
+      </section>
+
+      <section className="cx-sec cx-doctor">
+        <div className="site-wrap cx-doctor-in" data-reveal>
+          <img src={clinic.doctor.standPhoto} alt={`${clinic.doctor.name} ${clinic.doctor.title}`} width={800} height={972} loading="lazy" />
+          <div>
+            <p className="cx-doctor-quote">“{clinic.doctor.philosophy}”</p>
+            <p className="cx-doctor-name"><b>{clinic.doctor.name}</b> {clinic.doctor.title}</p>
+            <Link className="more-link" to="/about/doctor">의료진 소개 보기</Link>
+          </div>
         </div>
       </section>
 

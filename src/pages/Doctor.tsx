@@ -16,6 +16,18 @@ export default function Doctor() {
           <ul>{d.career.map((c) => <li key={c}>{c}</li>)}</ul>
         </section>
       )}
+      {d.societies.length > 0 && (
+        <section className="card">
+          <h2>학회 활동</h2>
+          <ul>{d.societies.map((c) => <li key={c}>{c}</li>)}</ul>
+        </section>
+      )}
+      {d.papers.length > 0 && (
+        <section className="card">
+          <h2>주요 논문</h2>
+          <ul>{d.papers.map((c) => <li key={c}>{c}</li>)}</ul>
+        </section>
+      )}
       {d.philosophy && (
         <section className="card">
           <h2>진료 철학</h2>

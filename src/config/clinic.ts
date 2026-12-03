@@ -64,12 +64,29 @@ export const clinic = {
   ],
   // TODO 원장님 정보: 아래를 채우면 의료진 소개에 나타납니다. 비워 두면 해당 줄은 숨겨집니다.
   doctor: {
-    name: '원장',
+    name: '이도형',
     photo: '/images/doctor.jpg', // 홈페이지 의료진 소개 사진 (public/images 폴더)
     appPhoto: '/images/doctor-app.jpg', // 앱 화면의 동그란 사진
-    title: '',
-    career: [] as string[], // 예: ['OO대학교 한의과대학 졸업', '전 OO한방병원 과장']
-    philosophy: ''
+    standPhoto: '/images/doctor-stand.jpg', // 첫 화면의 원장 소개 사진
+    title: '대표원장 · 한방내과 전문의',
+    career: [
+      '경희대학교 한의과대학 수석 입학 (1991)',
+      '한의사 자격 취득',
+      '경희대학교 한방병원 인턴과정 수료',
+      '경기도 화성시 보건소 한방진료과장 역임',
+      '경희대학교 한방병원 한방내과(동서협진과) 수석 레지던트 역임',
+      '경희대학교 한의과대학 대학원 석사',
+      '한방내과 전문의 자격 취득 (2005)',
+      '남천병원 한방병원장 역임',
+      '現 신영통부부한의원 원장'
+    ] as string[],
+    societies: ['대한한의학회 정회원', '대한한의생명공학회 정회원', '대한한방내과학회 정회원'] as string[],
+    papers: [
+      '蛇莓(사매)가 大腸癌(대장암) 세포에 미치는 영향 — 대한한방내과학회지 26권 2호, 2005',
+      'Pulmonary Tuberculosis, Tuberculous Meningitis의 임상치험례 — 대한한방내과학회지 25권 2호, 2004',
+      'Amiodarone으로 인한 Pulmonary Toxicity의 임상치험례(자음강화탕) — 대한한방내과학회지 24권 2호, 2003'
+    ] as string[],
+    philosophy: '충분히 듣고, 알기 쉽게 설명하고, 꼭 필요한 치료를 권해 드리겠습니다.'
   },
   // 진료시간 등 샘플 값이 남아 있는 동안 홈페이지 아래에 "일부 정보 준비 중" 문구를 보여줍니다. 다 채우면 false
   showPrepNotice: true
