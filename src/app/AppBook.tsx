@@ -69,7 +69,7 @@ export default function AppBook() {
   const step = done ? 0 : !picked ? 1 : !date ? 2 : !ready ? 3 : 4
   const head = (n: number, text: string) => (
     <h2 className={`ap-label ap-step${step === n ? ' now' : ''}${step > n ? ' ok' : ''}`}>
-      <i>{step > n ? '✓' : n}</i><span>{text}</span>{step === n && <em>여기를 누르세요</em>}
+      <i>{step > n ? '✓' : n}</i><span>{text}</span>
     </h2>
   )
   // 신청한 뒤 카톡 채널에 보내는 글: 병원에 알림이 가고, 그 대화방으로 답을 받습니다.
@@ -136,7 +136,9 @@ export default function AppBook() {
       </div>
 
       {head(1, '진료 종류를 누르세요')}
-      {step === 1 && date && <p className="ap-first" role="alert">진료 종류를 먼저 눌러 주세요.</p>}
+      {step === 1 && date
+        ? <p className="ap-first" role="alert">진료 종류를 먼저 눌러 주세요.</p>
+        : <p className="ap-how-to">아래 진료 중 원하시는 진료를 눌러 주세요.</p>}
       <div className="ap-chips multi">
         {clinic.services.map((s) => (
           <button key={s.id} type="button" aria-pressed={cares.includes(s.id)} onClick={() => { setCares((c) => (c.includes(s.id) ? c.filter((x) => x !== s.id) : [...c, s.id])); reset() }}>{s.title}</button>
@@ -160,7 +162,8 @@ export default function AppBook() {
       </div>
 
       {head(3, '시간을 누르세요')}
-      {!date ? <p className="ap-hint">날짜를 먼저 골라 주세요.</p> : (
+      <p className="ap-how-to">{date ? '원하시는 시간을 누르세요.' : '날짜를 먼저 눌러 주세요.'}</p>
+      {date && (
         <div className="ap-slots">
           {slots.map((t) => (
             <button key={t} type="button" aria-pressed={time === t} onClick={() => { setTime(t); reset() }}>
