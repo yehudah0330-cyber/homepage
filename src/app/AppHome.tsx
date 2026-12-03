@@ -47,7 +47,7 @@ export default function AppHome() {
         <InstallCard />
 
         <Link className="ap-doctor" to="/doctor">
-          <img src={clinic.doctor.standPhoto} alt="" width={800} height={972} />
+          <img src={clinic.doctor.photo} alt="" width={900} height={1205} />
           <span>
             <em>“{clinic.doctor.philosophy}”</em>
             <b>{clinic.doctor.name}</b>
