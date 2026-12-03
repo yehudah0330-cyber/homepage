@@ -6,7 +6,7 @@ export default function Doctor() {
   return (
     <Page title="한의사 소개">
       <div className="card center">
-        <Photo src={d.photo} label={d.name} round />
+        <Photo src={d.appPhoto} label={d.name} round />
         <h2>{d.name}</h2>
         {d.title && <p>{d.title}</p>}
       </div>

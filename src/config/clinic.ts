@@ -65,7 +65,8 @@ export const clinic = {
   // TODO 원장님 정보: 아래를 채우면 의료진 소개에 나타납니다. 비워 두면 해당 줄은 숨겨집니다.
   doctor: {
     name: '원장',
-    photo: '', // 예: '/images/doctor.jpg' (public/images 폴더에 사진을 넣으세요)
+    photo: '/images/doctor.jpg', // 홈페이지 의료진 소개 사진 (public/images 폴더)
+    appPhoto: '/images/doctor-app.jpg', // 앱 화면의 동그란 사진
     title: '',
     career: [] as string[], // 예: ['OO대학교 한의과대학 졸업', '전 OO한방병원 과장']
     philosophy: ''
