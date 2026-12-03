@@ -16,6 +16,12 @@ import { useToday } from './useToday'
 const tel = `tel:${clinic.phone.replace(/\D/g, '')}`
 const STATUS = { pending: '확인 중', confirmed: '확정', cancelled: '취소' } as const
 
+// PC 브라우저에서는 카톡 채팅 입력칸이 안 열리는 경우가 많아, 신청 후 카톡 안내는 휴대폰에서만 보여 줍니다.
+const onPhone = () => {
+  const ua = navigator.userAgent
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+}
+
 export default function AppBook() {
   const [params] = useSearchParams()
   const { closed } = useToday()
@@ -59,6 +65,13 @@ export default function AppBook() {
   const ready = picked && date && time && slots.includes(time)
   const message = ready ? `[${clinic.name} 예약 요청]\n날짜: ${prettyDate(date)}\n시간: ${prettyTime(time)}\n진료: ${picked}\n성함: ` : ''
   const reset = () => { setCopied(false); setErr(''); setDone(null) }
+  // 지금 눌러야 할 단계 (신청이 끝났으면 표시하지 않음)
+  const step = done ? 0 : !picked ? 1 : !date ? 2 : !ready ? 3 : 4
+  const head = (n: number, text: string) => (
+    <h2 className={`ap-label ap-step${step === n ? ' now' : ''}${step > n ? ' ok' : ''}`}>
+      <i>{step > n ? '✓' : n}</i><span>{text}</span>{step === n && <em>여기를 누르세요</em>}
+    </h2>
+  )
   // 신청한 뒤 카톡 채널에 보내는 글: 병원에 알림이 가고, 그 대화방으로 답을 받습니다.
   const request = done ? `[예약 신청]
 이름: ${done.name}
@@ -112,9 +125,18 @@ export default function AppBook() {
     <main className="ap-body top">
       <h1>진료 예약</h1>
       {mode.preview && <p className="ap-notice"><b>시험 모드</b> 로그인한 직원에게만 보이는 신청 화면입니다. 환자에게는 아직 열리지 않았습니다.</p>}
-      <p className="ap-lead">{online ? <>원하는 시간을 고르고 <b>예약 신청</b>을 눌러 주세요.</> : <>원하는 시간을 고른 뒤 <b>카카오톡이나 전화</b>로 신청해 주세요.</>}</p>
+      <div className="ap-guide">
+        <p>아래 순서대로 눌러 주세요</p>
+        <ol>
+          <li><i>1</i>진료 종류 누르기</li>
+          <li><i>2</i>날짜 누르기</li>
+          <li><i>3</i>시간 누르기</li>
+          <li><i>4</i>{online ? '이름·전화번호 넣고 예약 신청' : '카카오톡이나 전화로 신청'}</li>
+        </ol>
+      </div>
 
-      <h2 className="ap-label">1. 진료 종류</h2>
+      {head(1, '진료 종류를 누르세요')}
+      {step === 1 && date && <p className="ap-first" role="alert">진료 종류를 먼저 눌러 주세요.</p>}
       <div className="ap-chips multi">
         {clinic.services.map((s) => (
           <button key={s.id} type="button" aria-pressed={cares.includes(s.id)} onClick={() => { setCares((c) => (c.includes(s.id) ? c.filter((x) => x !== s.id) : [...c, s.id])); reset() }}>{s.title}</button>
@@ -122,7 +144,7 @@ export default function AppBook() {
       </div>
       <p className="ap-multi">2개 이상 선택도 가능합니다.</p>
 
-      <h2 className="ap-label">2. 날짜</h2>
+      {head(2, '날짜를 누르세요')}
       <div className="ap-days">
         {days.map((d, i) => {
           const dt = fromISO(d)
@@ -137,7 +159,7 @@ export default function AppBook() {
         })}
       </div>
 
-      <h2 className="ap-label">3. 시간</h2>
+      {head(3, '시간을 누르세요')}
       {!date ? <p className="ap-hint">날짜를 먼저 골라 주세요.</p> : (
         <div className="ap-slots">
           {slots.map((t) => (
@@ -153,8 +175,10 @@ export default function AppBook() {
           <div className="ap-done" role="status" ref={doneRef}>
             <p className="ap-sum-when">예약 신청이 접수되었습니다</p>
             <p>{prettyDate(done.date)} {prettyTime(done.time)}</p>
-            <p><b>병원에서 확인한 뒤 확정</b>됩니다. 아래 "내 예약"에서 확인하실 수 있고, 시간을 조정해야 하면 연락드립니다.</p>
-            {clinic.kakaoChat && (
+            {onPhone()
+              ? <p><b>병원에서 확인한 뒤 확정</b>됩니다. 아래 "내 예약"에서 확인하실 수 있고, 시간을 조정해야 하면 연락드립니다.</p>
+              : <p><b>병원에서 확인 후 연락드립니다.</b><br />(카톡 안내는 휴대폰에서 이용해 주세요)</p>}
+            {clinic.kakaoChat && onPhone() && (
               <>
                 {/* 카톡창이 열리면 이 화면이 가려지므로, 버튼보다 먼저 크게 알려 줍니다 */}
                 <div className="ap-last">
