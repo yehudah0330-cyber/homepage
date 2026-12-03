@@ -8,7 +8,7 @@ import { clinic } from '../src/config/clinic'
 
 type Assets = { fetch: (r: Request) => Promise<Response> }
 type Col = { id: string; title: string; body: string; date: string }
-type Db = { prepare: (q: string) => { bind: (...v: unknown[]) => { first: <T>() => Promise<T | null> }; all: <T>() => Promise<{ results: T[] }> } }
+type Db = { prepare: (q: string) => { bind: (...v: unknown[]) => { first: <T>() => Promise<T | null>; all: <T>() => Promise<{ results: T[] }> } } }
 type El = { setInnerContent: (c: string, o?: { html: boolean }) => void; setAttribute: (n: string, v: string) => void }
 type Rewriter = { on: (selector: string, h: { element: (e: El) => void }) => Rewriter; transform: (r: Response) => Response }
 declare const HTMLRewriter: new () => Rewriter
@@ -41,8 +41,11 @@ function notFound(): Response {
   return new Response(html, { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } })
 }
 
+const todayKST = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
+
+// 게시 날짜가 된 글만 (예약 글은 검색에도 보이지 않게)
 async function columns(db: Db): Promise<Col[]> {
-  return (await db.prepare('SELECT id, title, body, date FROM columns ORDER BY created_at DESC LIMIT 200').all<Col>()).results
+  return (await db.prepare('SELECT id, title, body, date FROM columns WHERE date <= ? ORDER BY date DESC, created_at DESC LIMIT 200').bind(todayKST()).all<Col>()).results
 }
 
 /** 미리 만든 첫 화면 틀에 이 화면의 제목·설명·본문을 넣어 보냅니다 */
@@ -92,7 +95,7 @@ export async function pageRequest(req: Request, env: { ASSETS: Assets; DB: Db },
     }
     const m = path.match(/^\/column\/([^/]+)$/)
     if (m) {
-      const c = await env.DB.prepare('SELECT id, title, body, date FROM columns WHERE id=?').bind(decodeURIComponent(m[1])).first<Col>()
+      const c = await env.DB.prepare('SELECT id, title, body, date FROM columns WHERE id=? AND date <= ?').bind(decodeURIComponent(m[1]), todayKST()).first<Col>()
       if (!c) return notFound()
       const paras = c.body.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean)
       const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: c.title, datePublished: c.date, inLanguage: 'ko', mainEntityOfPage: `${ORIGIN}${path}`, author: { '@type': 'Organization', name: clinic.name, url: ORIGIN } }).replace(/</g, '\\u003c')

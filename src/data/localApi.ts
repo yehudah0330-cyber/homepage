@@ -141,7 +141,10 @@ export const localApi: Api = {
     save(K.notices, getNotices().filter((x) => x.id !== id))
   },
   async getColumns() {
-    return [...getColumns()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    return (await this.getAllColumns()).filter((c) => c.date <= todayStr())
+  },
+  async getAllColumns() {
+    return [...getColumns()].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
   },
   async saveColumn(c) {
     const all = getColumns()
@@ -150,8 +153,9 @@ export const localApi: Api = {
       if (f) {
         f.title = c.title
         f.body = c.body
+        if (c.date) f.date = c.date
       }
-    } else all.push({ id: uid(), title: c.title, body: c.body, date: todayStr(), createdAt: new Date().toISOString() })
+    } else all.push({ id: uid(), title: c.title, body: c.body, date: c.date || todayStr(), createdAt: new Date().toISOString() })
     save(K.columns, all)
   },
   async deleteColumn(id) {

@@ -19,6 +19,9 @@ type Env = { DB: D1; ASSETS: { fetch: (r: Request) => Promise<Response> }; ACCES
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } })
 const fail = (msg: string, status = 400) => json({ error: msg }, status)
 
+type ColRow = { id: string; title: string; body: string; date: string; created_at: string }
+const toCol = (r: ColRow) => ({ id: r.id, title: r.title, body: r.body, date: r.date, createdAt: r.created_at })
+
 // ── 시간 (한국 시간 기준) ──
 const KST = 'Asia/Seoul'
 function kstParts(d = new Date()) {
@@ -293,9 +296,10 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
     const rows = (await db.prepare('SELECT * FROM notices ORDER BY created_at DESC LIMIT 20').all<{ id: string; text: string; created_at: string }>()).results
     return json(rows.map((r) => ({ id: r.id, text: r.text, createdAt: r.created_at })))
   }
+  // 손님에게는 게시 날짜가 된 글만 보여 줍니다 (예약 글은 숨김)
   if (a === 'columns' && m === 'GET') {
-    const rows = (await db.prepare('SELECT * FROM columns ORDER BY created_at DESC LIMIT 200').all<{ id: string; title: string; body: string; date: string; created_at: string }>()).results
-    return json(rows.map((r) => ({ id: r.id, title: r.title, body: r.body, date: r.date, createdAt: r.created_at })))
+    const rows = (await db.prepare('SELECT * FROM columns WHERE date <= ? ORDER BY date DESC, created_at DESC LIMIT 200').bind(kstParts()).all<ColRow>()).results
+    return json(rows.map(toCol))
   }
   if (a === 'notify' && m === 'GET') {
     const phone = normPhone(url.searchParams.get('phone'))
@@ -382,13 +386,19 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
       await db.prepare('DELETE FROM notices WHERE id=?').bind(y).run()
       return json({ ok: true })
     }
+    // 관리자에게는 예약 글까지 모두 보여 줍니다
+    if (x === 'columns' && !y && m === 'GET') {
+      const rows = (await db.prepare('SELECT * FROM columns ORDER BY date DESC, created_at DESC LIMIT 200').all<ColRow>()).results
+      return json(rows.map(toCol))
+    }
     if (x === 'columns' && !y && m === 'POST') {
-      const body = await readJson<{ id?: string; title?: string; body?: string }>(req)
+      const body = await readJson<{ id?: string; title?: string; body?: string; date?: string }>(req)
       const title = str(body?.title, 100)
       const text = str(body?.body, 10000)
       if (!title || !text) return fail('제목과 내용을 입력해 주세요.')
-      if (body?.id) await db.prepare('UPDATE columns SET title=?, body=? WHERE id=?').bind(title, text, body.id).run()
-      else await db.prepare('INSERT INTO columns (id,title,body,date,created_at) VALUES (?,?,?,?,?)').bind(uid(), title, text, kstParts(), new Date().toISOString()).run()
+      const date = isISO(body?.date) ? body.date : null
+      if (body?.id) await db.prepare('UPDATE columns SET title=?, body=?, date=COALESCE(?, date) WHERE id=?').bind(title, text, date, body.id).run()
+      else await db.prepare('INSERT INTO columns (id,title,body,date,created_at) VALUES (?,?,?,?,?)').bind(uid(), title, text, date ?? kstParts(), new Date().toISOString()).run()
       return json({ ok: true })
     }
     if (x === 'columns' && y && m === 'DELETE') {

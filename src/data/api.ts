@@ -22,7 +22,8 @@ export interface Api {
   saveNotice(n: { id?: string; text: string }): Promise<void>
   deleteNotice(id: string): Promise<void>
   getColumns(): Promise<Column[]>
-  saveColumn(c: { id?: string; title: string; body: string }): Promise<void>
+  getAllColumns(): Promise<Column[]> // 관리자용: 예약 글 포함
+  saveColumn(c: { id?: string; title: string; body: string; date?: string }): Promise<void>
   deleteColumn(id: string): Promise<void>
   isNotifyOn(phone: string): Promise<boolean>
   setNotifyOn(phone: string, on: boolean): Promise<void>

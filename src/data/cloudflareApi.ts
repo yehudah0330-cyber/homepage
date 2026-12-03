@@ -37,6 +37,7 @@ export const cloudflareApi: Api = {
   saveNotice: (n) => call('/api/admin/notices', 'POST', n),
   deleteNotice: (id) => call(`/api/admin/notices/${id}`, 'DELETE'),
   getColumns: () => call('/api/columns'),
+  getAllColumns: () => call('/api/admin/columns'),
   saveColumn: (c) => call('/api/admin/columns', 'POST', c),
   deleteColumn: (id) => call(`/api/admin/columns/${id}`, 'DELETE'),
   isNotifyOn: (phone) => call<{ on: boolean }>(`/api/notify?${q({ phone })}`).then((r) => r.on),
