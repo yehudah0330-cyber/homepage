@@ -605,3 +605,6 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outlin
 .adm-services legend { font-size: .8rem; color: var(--muted); }
 .adm-services label { display: flex; align-items: center; gap: .35rem; min-height: 2.5rem; }
 .adm-card .adm-services input { width: 1.25rem; height: 1.25rem; min-height: 0; padding: 0; flex: none; }
+
+/* 앱 한의사 소개: 팔짱 낀 상반신 사진 */
+.doc-half { display: block; width: min(17rem, 100%); height: auto; margin: 0 auto; border-radius: 1rem; }

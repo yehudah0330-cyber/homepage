@@ -1,4 +1,4 @@
-import { Page, Photo } from '../components/ui'
+import { Page } from '../components/ui'
 import { clinic } from '../config/clinic'
 
 export default function Doctor() {
@@ -6,7 +6,7 @@ export default function Doctor() {
   return (
     <Page title="한의사 소개">
       <div className="card center">
-        <Photo src={d.appPhoto} label={d.name} round />
+        <img className="doc-half" src={d.photo} alt={`${d.name} ${d.title}`} width={900} height={1205} />
         <h2>{d.name}</h2>
         {d.title && <p>{d.title}</p>}
       </div>

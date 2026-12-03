@@ -46,6 +46,16 @@ export default function AppHome() {
         {notice && <p className="ap-notice"><b>공지</b> {notice.text}</p>}
         <InstallCard />
 
+        <Link className="ap-doctor" to="/doctor">
+          <img src={clinic.doctor.standPhoto} alt="" width={800} height={972} />
+          <span>
+            <em>“{clinic.doctor.philosophy}”</em>
+            <b>{clinic.doctor.name}</b>
+            <small>{clinic.doctor.title}</small>
+            <i>의료진 소개 보기 ›</i>
+          </span>
+        </Link>
+
         <section>
           <div className="ap-head"><h2>오늘의 생활 안내</h2><span>{now.getMonth() + 1}월 {now.getDate()}일 {DAY_NAMES[now.getDay()]}요일</span></div>
           <article className="ap-tip">

@@ -66,7 +66,6 @@ export const clinic = {
   doctor: {
     name: '이도형',
     photo: '/images/doctor.jpg', // 홈페이지 의료진 소개 사진 (public/images 폴더)
-    appPhoto: '/images/doctor-app.jpg', // 앱 화면의 동그란 사진
     standPhoto: '/images/doctor-stand.jpg', // 첫 화면의 원장 소개 사진
     title: '대표원장 · 한방내과 전문의',
     career: [
