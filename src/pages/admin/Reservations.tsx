@@ -115,9 +115,9 @@ export default function Reservations() {
         <button type="button" className="btn ghost" onClick={() => { setEdit(edit === r.id ? '' : r.id); setDate(r.date); setTime(r.time) }}>시간 변경</button>
         {r.status !== 'cancelled' && <button type="button" className="btn ghost" onClick={() => { if (window.confirm(`${r.name}님 예약을 취소할까요?`)) run(() => booking.update(r.id, { status: 'cancelled' })) }}>취소</button>}
         {/* PC: 한 번에 복사하고 채팅 목록 열기 */}
-        <a className="btn kakao adm-onego" href={clinic.kakaoManager} target="_blank" rel="noopener noreferrer" onClick={() => copy(r)}>복사하고 채팅 열기</a>
-        <button type="button" className="btn kakao adm-copy" onClick={() => copy(r)}><span className="adm-copy-pc">문구만 복사</span><span className="adm-copy-phone">카톡 문구 복사</span></button>
-        {r.phone && <a className="btn ghost adm-sms" href={`sms:${r.phone}?body=${encodeURIComponent(notice(r))}`}>문자 보내기</a>}
+        <a className="btn kakao adm-onego" href={clinic.kakaoManager} target="_blank" rel="noopener noreferrer" onClick={() => copy(r)}>{r.status === 'pending' ? '시간 변경 안내: 복사하고 채팅 열기' : '복사하고 채팅 열기'}</a>
+        <button type="button" className="btn kakao adm-copy" onClick={() => copy(r)}><span className="adm-copy-pc">{r.status === 'pending' ? '시간 변경 안내 복사' : '문구만 복사'}</span><span className="adm-copy-phone">{r.status === 'pending' ? '시간 변경 안내 카톡 복사' : '카톡 문구 복사'}</span></button>
+        {r.phone && <a className="btn ghost adm-sms" href={`sms:${r.phone}?body=${encodeURIComponent(notice(r))}`}>{r.status === 'pending' ? '시간 변경 안내 문자' : '문자 보내기'}</a>}
       </div>
       {copied?.id === r.id + r.status && (
         <div className="adm-copied" role="status">
@@ -221,7 +221,7 @@ export default function Reservations() {
         <ul>
           {waiting.map((r) => (
             <li key={r.id}>
-              <button type="button" className="wait-go" onClick={() => jump(r)}><span>{prettyDate(r.date)} {prettyTime(r.time)}</span><b>{r.name}</b></button>
+              <button type="button" className="wait-go" onClick={() => jump(r)}><span>{prettyDate(r.date)} {prettyTime(r.time)}</span><b>{r.name}</b>{r.service && <small>{r.service}</small>}</button>
               <button type="button" className="btn primary" aria-label={`${r.name}님 예약 확정`} onClick={() => run(() => booking.update(r.id, { status: 'confirmed' }))}>확정</button>
             </li>
           ))}
@@ -281,7 +281,7 @@ export default function Reservations() {
             <li key={t} className={rows.length > clinic.capacityPerSlot ? 'busy' : ''}>
               <span className="slot-time">{t}</span>
               <span className="slot-names">
-                {rows.map((r) => <button key={r.id} type="button" className={`chip ${r.status}`} aria-pressed={picked === r.id} onClick={() => { setPicked(picked === r.id ? '' : r.id); setEdit('') }}>{r.name}</button>)}
+                {rows.map((r) => <button key={r.id} type="button" className={`chip ${r.status}`} aria-pressed={picked === r.id} onClick={() => { setPicked(picked === r.id ? '' : r.id); setEdit('') }}>{r.name}{r.service && <small>{r.service}</small>}</button>)}
               </span>
               {day >= todayISO() && <button type="button" className="slot-add" aria-label={`${t}에 예약 추가`} onClick={() => addAt(day, t)}>＋</button>}
               {chosen && chosen.time === t && <div className="slot-card">{card(chosen)}</div>}

@@ -507,6 +507,9 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outlin
 .slot-time { grid-column: 1; min-width: 2.8em; font-weight: 800; font-size: .9rem; font-variant-numeric: tabular-nums; }
 .slot-names { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; min-width: 0; }
 .chip { min-height: 2.5rem; padding: 0 .7rem; white-space: nowrap; border-radius: 999px; border: 2px solid transparent; font: inherit; font-weight: 800; font-size: .9rem; cursor: pointer; }
+.chip small { display: block; font-weight: 600; font-size: .78rem; line-height: 1.3; white-space: normal; text-align: left; }
+.chip:has(small) { padding-block: .25rem; border-radius: 14px; text-align: left; }
+.wait-go small { flex-basis: 100%; color: var(--muted); }
 .chip.confirmed { background: #d8ecd9; color: #1f4d30; }
 .chip.pending { background: #ffe3a8; color: #4a2f00; }
 .chip[aria-pressed='true'] { border-color: #1f5f9e; }

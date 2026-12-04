@@ -16,10 +16,14 @@ import { useToday } from './useToday'
 const tel = `tel:${clinic.phone.replace(/\D/g, '')}`
 const STATUS = { pending: '확인 중', confirmed: '확정', cancelled: '취소' } as const
 
-// PC 브라우저에서는 카톡 채팅 입력칸이 안 열리는 경우가 많아, 신청 후 카톡 안내는 휴대폰에서만 보여 줍니다.
-const onPhone = () => {
-  const ua = navigator.userAgent
-  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+// 신청한 시각(한국 시간)이 진료시간 안인지 봅니다. 점심시간은 진료시간으로 칩니다.
+const inClinicHours = (createdAt: string, closed: Record<string, string>) => {
+  const k = new Date(Date.parse(createdAt) + 9 * 3_600_000)
+  const iso = k.toISOString().slice(0, 10)
+  const hours = clinic.hours[k.getUTCDay()]
+  if (!hours || closed[iso] !== undefined || clinic.closedHolidays[iso] !== undefined) return false
+  const min = k.getUTCHours() * 60 + k.getUTCMinutes()
+  return min >= toMin(hours.open) && min < toMin(hours.close)
 }
 
 export default function AppBook() {
@@ -72,12 +76,6 @@ export default function AppBook() {
       <i>{step > n ? '✓' : n}</i><span>{text}</span>
     </h2>
   )
-  // 신청한 뒤 카톡 채널에 보내는 글: 병원에 알림이 가고, 그 대화방으로 답을 받습니다.
-  const request = done ? `[예약 신청]
-이름: ${done.name}
-일시: ${prettyDate(done.date)} ${prettyTime(done.time)}
-확정 안내 부탁드립니다.` : ''
-
   // 신청이 끝나면 안내가 바로 보이도록 옮겨 줍니다
   const doneRef = useRef<HTMLDivElement>(null)
   useEffect(() => { if (done) doneRef.current?.scrollIntoView({ block: 'start' }) }, [done])
@@ -100,7 +98,6 @@ export default function AppBook() {
     try {
       const r = await booking.request({ name: name.trim(), phone: normPhone(phone), date, time, service: picked })
       setMe({ name: name.trim(), phone: normPhone(phone) })
-      setCopied(false)
       setDone(r)
       setTime('')
       loadMine()
@@ -178,25 +175,10 @@ export default function AppBook() {
           <div className="ap-done" role="status" ref={doneRef}>
             <p className="ap-sum-when">예약 신청이 접수되었습니다</p>
             <p>{prettyDate(done.date)} {prettyTime(done.time)}</p>
-            {onPhone()
-              ? <p><b>병원에서 확인한 뒤 확정</b>됩니다. 아래 "내 예약"에서 확인하실 수 있고, 시간을 조정해야 하면 연락드립니다.</p>
-              : <p><b>병원에서 확인 후 연락드립니다.</b><br />(카톡 안내는 휴대폰에서 이용해 주세요)</p>}
-            {clinic.kakaoChat && onPhone() && (
-              <>
-                {/* 카톡창이 열리면 이 화면이 가려지므로, 버튼보다 먼저 크게 알려 줍니다 */}
-                <div className="ap-last">
-                  <p className="ap-last-title">카톡으로 안내받으려면<br />꼭 <em>보내기</em>까지 해 주세요</p>
-                  <ol>
-                    <li><i>1</i><span>아래 <b>노란 버튼</b> 누르기</span></li>
-                    <li className="key"><i>2</i><span>입력칸을 <b>길게 눌러 붙여넣기</b><small>PC는 입력칸에서 Ctrl+V</small></span></li>
-                    <li className="key"><i>3</i><span><b>보내기</b> 누르기</span></li>
-                  </ol>
-                </div>
-                <a className="ap-btn kakao" href={clinic.kakaoChat} target="_blank" rel="noopener noreferrer" onClick={() => copy(request)}>카톡으로 확정 안내 받기</a>
-                {copied && <p className="ap-copied" role="status">신청 내용을 복사했습니다.</p>}
-                <details className="ap-msg"><summary>복사되는 내용 보기</summary><pre>{request}</pre></details>
-              </>
-            )}
+            {inClinicHours(done.createdAt, closed)
+              ? <p><b>아직 확정은 아닙니다.</b><br />병원에서 확인한 뒤 확정 여부를 알려드리겠습니다.</p>
+              : <p><b>접수되었으나 아직 확정은 아닙니다.</b><br />지금은 진료시간이 아니어서, 다음 진료시간에 확인한 뒤 확정 여부를 알려드리겠습니다.</p>}
+            <p>아래 "내 예약"에서도 확인하실 수 있습니다.</p>
           </div>
         )}
         {ready ? (
