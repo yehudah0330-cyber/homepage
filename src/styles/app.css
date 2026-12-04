@@ -239,3 +239,6 @@
 .ap p.ap-how-to { margin: 0; font-weight: 800; color: var(--indigo); font-size: min(1.05rem, 5vw); }
 .ap p.ap-first { margin: 0; padding: .55rem .7rem; border-radius: .8rem; background: #ffe3d6; color: #8a2a06; font-weight: 800; font-size: min(1.25rem, 5.8vw); text-align: center; }
 .ap-chips.multi button { font-weight: 800; }
+/* 예약 링크 화면: 확정은 녹색, 취소는 붉은색 */
+.ap .ap-state.confirmed { color: #1b7a3d; }
+.ap .ap-state.cancelled { color: #c0281c; }

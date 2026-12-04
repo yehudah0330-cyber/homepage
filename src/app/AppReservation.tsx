@@ -10,7 +10,7 @@ import { Icon } from '../site/Icon'
 import { useToday } from './useToday'
 
 const tel = `tel:${clinic.phone.replace(/\D/g, '')}`
-const STATUS = { pending: '확인 중', confirmed: '확정', cancelled: '취소됨' } as const
+const STATUS = { pending: '예약 신청을 확인 중입니다.', confirmed: '예약이 확정되었습니다.', cancelled: '예약이 취소되었습니다.' } as const
 
 export default function AppReservation() {
   const { id = '' } = useParams()
@@ -83,8 +83,9 @@ export default function AppReservation() {
             <p>불러오는 중…</p>
           ) : (
             <section className="ap-card">
-              <p className="ap-sum-when">{prettyDate(r.date)}<br />{prettyTime(r.time)}</p>
-              <p><b>{STATUS[r.status]}</b> · {r.name}님{r.service ? ` · ${r.service}` : ''}</p>
+              <p className="ap-sum-when">{prettyDate(r.date)}<br />{prettyTime(r.time)}{r.status === 'confirmed' ? '에' : ''}</p>
+              <p className={`ap-sum-when ap-state ${r.status}`}>{STATUS[r.status]}</p>
+              <p className="ap-sum-when">{r.name}님{r.service ? ` · ${r.service}` : ''}</p>
               {r.next && <p className="ap-notice"><b>변경 신청 중</b><br />{prettyDate(r.next.date)} {prettyTime(r.next.time)}<br />병원이 확정하기 전까지는 위 예약이 그대로입니다.</p>}
               {r.status === 'cancelled' ? (
                 <Link className="ap-btn gold" to="/reserve">다시 예약하기</Link>
