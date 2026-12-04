@@ -114,7 +114,7 @@ export default function AppBook() {
       await booking.cancel(r.id)
       loadMine()
     } catch (e) {
-      setErr((e as Error).message)
+      window.alert((e as Error).message)
     }
   }
 

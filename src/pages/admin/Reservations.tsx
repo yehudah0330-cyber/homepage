@@ -108,6 +108,10 @@ export default function Reservations() {
         {prettyDate(r.date)} <b>{prettyTime(r.time)}</b>
         {r.status !== 'cancelled' && count(r) > clinic.capacityPerSlot && <span className="adm-busy">몰림 {count(r)}명</span>}
       </p>
+      {r.replaces && r.status === 'pending' && (() => {
+        const old = (all ?? []).find((x) => x.id === r.replaces)
+        return <p><b>시간 변경 신청</b>{old && <> (기존 {prettyDate(old.date)} {prettyTime(old.time)} · 확정하면 기존 예약은 취소)</>}</p>
+      })()}
       <p><b>{r.name}</b>{r.service && <> · {r.service}</>} <small>{r.status === 'pending' ? '확인 전' : r.status === 'confirmed' ? '확정' : '취소'}</small></p>
       {r.phone && <p><a href={`tel:${r.phone}`}>{prettyPhone(r.phone)}</a></p>}
       <div className="adm-btns">
@@ -221,7 +225,7 @@ export default function Reservations() {
         <ul>
           {waiting.map((r) => (
             <li key={r.id}>
-              <button type="button" className="wait-go" onClick={() => jump(r)}><span>{prettyDate(r.date)} {prettyTime(r.time)}</span><b>{r.name}</b>{r.service && <small>{r.service}</small>}</button>
+              <button type="button" className="wait-go" onClick={() => jump(r)}><span>{prettyDate(r.date)} {prettyTime(r.time)}</span><b>{r.name}</b>{(r.replaces || r.service) && <small>{r.replaces ? '시간 변경 신청' : r.service}</small>}</button>
               <button type="button" className="btn primary" aria-label={`${r.name}님 예약 확정`} onClick={() => run(() => booking.update(r.id, { status: 'confirmed' }))}>확정</button>
             </li>
           ))}

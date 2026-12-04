@@ -9,6 +9,7 @@ import AppHome from './app/AppHome'
 import AppCare from './app/AppCare'
 import AppBook from './app/AppBook'
 import AppInfo from './app/AppInfo'
+import AppReservation from './app/AppReservation'
 import { applyFontStep, getFontStep } from './lib/prefs'
 import SiteLayout from './site/SiteLayout'
 import SiteHome from './site/Home'
@@ -46,6 +47,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/reserve" element={<AppBook />} />
           <Route path="/directions" element={<AppInfo />} />
         </Route>
+        <Route path="/r/:id" element={<AppReservation />} />
         <Route path="/hours" element={<Navigate to="/directions" replace />} />
         <Route path="/doctor" element={<Doctor />} />
         <Route path="/my" element={<MyReservations />} />

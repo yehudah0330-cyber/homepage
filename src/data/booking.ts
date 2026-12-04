@@ -10,7 +10,15 @@ async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T>
 
 export type Input = { name: string; phone: string; date: string; time: string; service: string }
 
+// 안내 링크로 보는 예약 한 건 (이름은 가려서 옵니다)
+export type OneReservation = {
+  id: string; name: string; date: string; time: string; status: Reservation['status']; service?: string
+  past: boolean; canChange: boolean; next?: { date: string; time: string }
+}
+
 export const booking = {
+  one: (id: string) => call<OneReservation>(`/api/reservations/${encodeURIComponent(id)}`),
+  change: (id: string, date: string, time: string) => call<{ ok: true; kept: boolean }>(`/api/reservations/${encodeURIComponent(id)}/change`, 'POST', { date, time }),
   status: () => call<{ open: boolean; preview: boolean }>('/api/booking-status'),
   availability: (date: string) => call<Record<string, number>>(`/api/availability?date=${date}`),
   request: (input: Input) => call<Reservation>('/api/reservations', 'POST', input),

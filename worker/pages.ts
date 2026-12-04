@@ -77,6 +77,14 @@ export async function pageRequest(req: Request, env: { ASSETS: Assets; DB: Db },
       const extra = (await columns(env.DB)).map((c) => `  <url><loc>${ORIGIN}/column/${encodeURIComponent(c.id)}</loc><lastmod>${esc(c.date)}</lastmod></url>\n`).join('')
       return new Response(base.replace('</urlset>', `${extra}</urlset>`), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=600' } })
     }
+    // 예약 안내 링크(/r/번호): 검색에 나오지 않게 합니다
+    if (/^\/r\/[0-9a-f]{16}$/.test(path)) {
+      const res = await env.ASSETS.fetch(req)
+      const headers = new Headers(res.headers)
+      headers.set('X-Robots-Tag', 'noindex, nofollow')
+      headers.set('Referrer-Policy', 'no-referrer')
+      return new Response(res.body, { status: res.status, headers })
+    }
     // 파일 요청인데 파일이 없어 첫 화면이 돌아오면 "없음"
     if (/\.[a-z0-9]+$/i.test(path)) {
       const res = await env.ASSETS.fetch(req)

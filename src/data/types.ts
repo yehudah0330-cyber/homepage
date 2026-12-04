@@ -7,6 +7,7 @@ export type Reservation = {
   time: string // HH:mm
   status: 'pending' | 'confirmed' | 'cancelled' // pending: 신청 접수, 확인 전
   service?: string
+  replaces?: string // 변경 신청이면 바꾸려는 예약의 번호
   createdAt: string
   nextCare?: NextCare
 }

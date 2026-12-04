@@ -57,6 +57,8 @@ function ensureSchema(db: D1) {
     ])
     // 진료 항목 칸 추가 (이미 있으면 넘어갑니다)
     .then(() => db.prepare('ALTER TABLE reservations ADD COLUMN service TEXT').run().catch(() => undefined))
+    // 변경 신청이 어느 예약을 바꾸는 것인지 적는 칸
+    .then(() => db.prepare('ALTER TABLE reservations ADD COLUMN replaces TEXT').run().catch(() => undefined))
     .then(() => undefined)
   return ready
 }
@@ -108,10 +110,11 @@ async function limited(db: D1, req: Request, kind: 'write' | 'lookup' = 'write')
 }
 
 // ── 변환 ──
-type ResRow = { id: string; name: string; phone: string; date: string; time: string; status: string; created_at: string; care_label: string | null; care_end: string | null; service?: string | null }
+type ResRow = { id: string; name: string; phone: string; date: string; time: string; status: string; created_at: string; care_label: string | null; care_end: string | null; service?: string | null; replaces?: string | null }
 const toRes = (r: ResRow) => ({
   id: r.id, name: r.name, phone: r.phone, date: r.date, time: r.time, status: r.status, createdAt: r.created_at,
   ...(r.service ? { service: r.service } : {}),
+  ...(r.replaces ? { replaces: r.replaces } : {}),
   ...(r.care_label && r.care_end ? { nextCare: { label: r.care_label, endDate: r.care_end } } : {})
 })
 const uid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16)
@@ -138,6 +141,12 @@ async function slotError(db: D1, date: string, time: string, ignoreId?: string):
   if ((r?.n ?? 0) >= clinic.capacityPerSlot * 4) return '그 시간은 마감됐어요. 다른 시간을 골라 주세요.'
   return null
 }
+
+// ── 환자가 버튼으로 바꾸거나 취소할 수 있는 마감 (예약 시각의 몇 시간 전까지) ──
+const startsAt = (r: { date: string; time: string }) => Date.parse(`${r.date}T${r.time}:00+09:00`)
+const canChange = (r: { date: string; time: string }) => startsAt(r) - Date.now() >= clinic.changeCutoffHours * 3_600_000
+const tooLate = `예약 ${clinic.changeCutoffHours}시간 전부터는 화면에서 바꿀 수 없어요. ${clinic.phone}로 전화해 주세요.`
+const maskName = (n: string) => (n.length < 2 ? n : n.length === 2 ? `${n[0]}*` : `${n[0]}${'*'.repeat(n.length - 2)}${n[n.length - 1]}`)
 
 // ── 보관 기간: 예약일이 지난 지 3개월(92일)이 넘으면 지웁니다 ──
 const purge = (db: D1) => db.prepare('DELETE FROM reservations WHERE date < ?').bind(addDaysISO(kstParts(), -92)).run()
@@ -230,7 +239,7 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
     if (who !== 'owner' && b !== 'reservations') return fail('원장님 계정으로만 할 수 있어요.', 403)
   }
   // 이름·전화번호로 예약을 찾는 요청도 횟수를 제한합니다
-  if (a === 'reservations' && b === 'lookup' && (await limited(db, req, 'lookup'))) return fail('요청이 너무 많아요. 잠시 후 다시 시도해 주세요.', 429)
+  if (a === 'reservations' && b && !c && m === 'GET' && (await limited(db, req, 'lookup'))) return fail('요청이 너무 많아요. 잠시 후 다시 시도해 주세요.', 429)
   if (!admin && m !== 'GET' && (await limited(db, req))) return fail('요청이 너무 많아요. 잠시 후 다시 시도해 주세요.', 429)
 
   // ───── 공개 ─────
@@ -275,10 +284,46 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
     const rows = (await db.prepare('SELECT * FROM reservations WHERE phone=? AND name=? ORDER BY date, time').bind(phone, name).all<ResRow>()).results
     return json(rows.map(toRes))
   }
+  // 안내 메시지의 링크로 예약 한 건 보기. 전화번호는 보내지 않고 이름은 가립니다
+  if (a === 'reservations' && b && !c && m === 'GET') {
+    const r = await db.prepare('SELECT * FROM reservations WHERE id=?').bind(b).first<ResRow>()
+    if (!r) return fail('예약을 찾을 수 없어요.', 404)
+    const next = await db.prepare("SELECT * FROM reservations WHERE replaces=? AND status='pending'").bind(b).first<ResRow>()
+    return json({
+      id: r.id, name: maskName(r.name), date: r.date, time: r.time, status: r.status, service: r.service ?? undefined,
+      past: startsAt(r) < Date.now(), canChange: r.status !== 'cancelled' && canChange(r),
+      next: next ? { date: next.date, time: next.time } : undefined
+    })
+  }
+  // 환자의 시간 변경 신청. 확정된 예약은 병원이 새 시간을 확정할 때까지 그대로 둡니다
+  if (a === 'reservations' && b && c === 'change' && m === 'POST') {
+    const body = await readJson<{ date?: string; time?: string }>(req)
+    if (!isISO(body?.date) || !isTime(body?.time)) return fail('날짜와 시간을 확인해 주세요.')
+    const r = await db.prepare('SELECT * FROM reservations WHERE id=?').bind(b).first<ResRow>()
+    if (!r || r.status === 'cancelled') return fail('바꿀 수 있는 예약을 찾을 수 없어요.', 404)
+    if (!canChange(r)) return fail(tooLate, 409)
+    if (startsAt({ date: body.date, time: body.time }) < Date.now()) return fail('지난 시간은 고를 수 없어요.', 409)
+    if (body.date === r.date && body.time === r.time) return fail('지금 예약과 같은 시간이에요.', 409)
+    const old = await db.prepare("SELECT * FROM reservations WHERE replaces=? AND status='pending'").bind(b).first<ResRow>()
+    const err = await slotError(db, body.date, body.time, old?.id ?? r.id)
+    if (err) return fail(err, 409)
+    const dup = await db.prepare("SELECT 1 AS x FROM reservations WHERE phone=? AND date=? AND time=? AND status<>'cancelled' AND id<>? AND id<>?").bind(r.phone, body.date, body.time, r.id, old?.id ?? '').first()
+    if (dup && r.phone) return fail('이미 같은 시간에 예약이 있어요.', 409)
+    if (r.status === 'pending') await db.prepare('UPDATE reservations SET date=?, time=? WHERE id=?').bind(body.date, body.time, r.id).run()
+    else if (old) await db.prepare('UPDATE reservations SET date=?, time=? WHERE id=?').bind(body.date, body.time, old.id).run()
+    else {
+      await db.prepare('INSERT INTO reservations (id,name,phone,date,time,status,created_at,service,replaces) VALUES (?,?,?,?,?,?,?,?,?)')
+        .bind(uid(), r.name, r.phone, body.date, body.time, 'pending', new Date().toISOString(), r.service ?? null, r.id).run()
+    }
+    tell('🔁 예약 시간 변경 신청', body.date, body.time)
+    return json({ ok: true, kept: r.status === 'confirmed' })
+  }
   if (a === 'reservations' && b && c === 'cancel' && m === 'POST') {
     const r = await db.prepare('SELECT * FROM reservations WHERE id=?').bind(b).first<ResRow>()
     if (!r) return fail('예약을 찾을 수 없어요.', 404)
-    await db.prepare("UPDATE reservations SET status='cancelled' WHERE id=?").bind(b).run()
+    if (r.status !== 'cancelled' && !canChange(r) && !(await staff())) return fail(tooLate, 409)
+    // 이 예약에 걸린 변경 신청도 함께 취소합니다
+    await db.prepare("UPDATE reservations SET status='cancelled' WHERE id=? OR (replaces=? AND status='pending')").bind(b, b).run()
     if (r.status !== 'cancelled') tell('❌ 환자가 예약을 취소했습니다', r.date, r.time)
     return json(toRes({ ...r, status: 'cancelled' }))
   }
@@ -287,6 +332,7 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
     if (!isISO(body?.date) || !isTime(body?.time)) return fail('날짜와 시간을 확인해 주세요.')
     const r = await db.prepare('SELECT * FROM reservations WHERE id=?').bind(b).first<ResRow>()
     if (!r) return fail('예약을 찾을 수 없어요.', 404)
+    if (!canChange(r) && !(await staff())) return fail(tooLate, 409)
     const err = await slotError(db, body.date, body.time, b)
     if (err) return fail(err, 409)
     await db.prepare("UPDATE reservations SET date=?, time=?, status='pending' WHERE id=?").bind(body.date, body.time, b).run()
@@ -351,6 +397,8 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
       const date = isISO(body?.date) ? body.date : r.date
       const time = isTime(body?.time) ? body.time : r.time
       await db.prepare('UPDATE reservations SET status=?, date=?, time=? WHERE id=?').bind(status, date, time, y).run()
+      // 변경 신청을 확정하면 기존 예약은 취소됩니다
+      if (status === 'confirmed' && r.replaces) await db.prepare("UPDATE reservations SET status='cancelled' WHERE id=?").bind(r.replaces).run()
       return json(toRes({ ...r, status, date, time }))
     }
     if (x === 'reservations' && !y && m === 'GET') {

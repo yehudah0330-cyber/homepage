@@ -43,6 +43,7 @@ export const clinic = {
   slotMinutes: 30, // 예약 간격
   capacityPerSlot: 2, // 같은 시간에 받을 수 있는 인원
   bookingDays: 14, // 오늘부터 며칠 앞까지 예약 가능
+  changeCutoffHours: 2, // 환자가 화면에서 변경·취소할 수 있는 마감 (예약 몇 시간 전까지)
   // TODO 오시는 길 안내: 문장을 추가하면 홈페이지·앱에 자동으로 나타납니다. 비워 두면 숨겨집니다.
   directions: {
     parking: ['주차장이 있습니다. 내원하셔서 차번호를 말씀해 주시면 할인권을 제공해 드립니다.'] as string[],
