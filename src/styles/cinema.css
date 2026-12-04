@@ -310,11 +310,13 @@
   .cx-qr img { display: block; width: 9.25rem; height: 9.25rem; }
   .cx-qr figcaption { display: grid; text-align: center; font-size: .78rem; line-height: 1.5; }
   .cx-qr figcaption b { font-size: .95rem; }
+  .cx-qr figcaption span { display: block; margin-top: .3rem; padding: .45rem .5rem; border-radius: .7rem; background: #ffd84d; font-size: .95rem; font-weight: 800; line-height: 1.4; word-break: keep-all; }
+  .cx-qr figcaption em { display: block; font-style: normal; font-size: 1.05rem; color: #b3261e; }
 }
 @media (prefers-reduced-motion: reduce) { .cx-qr { animation: none !important; } }
 @keyframes cx-qr-in { from { opacity: 0; translate: 0 1.2rem; } }
 /* 낮은 화면: 오른쪽 아래 떠 있는 버튼에 가리지 않게 작게 */
-@media (max-height: 720px) { .cx-hero .cx-qr { padding: .5rem; gap: .3rem; } .cx-hero .cx-qr img { width: 7.25rem; height: 7.25rem; } .cx-hero .cx-qr figcaption { font-size: .72rem; line-height: 1.35; } .cx-hero .cx-qr figcaption b { font-size: .85rem; } }
+@media (max-height: 720px) { .cx-hero .cx-qr { padding: .5rem; gap: .3rem; } .cx-hero .cx-qr img { width: 7.25rem; height: 7.25rem; } .cx-hero .cx-qr figcaption { font-size: .72rem; line-height: 1.35; } .cx-hero .cx-qr figcaption b { font-size: .85rem; } .cx-hero .cx-qr figcaption span { margin-top: .1rem; padding: .3rem .4rem; font-size: .8rem; } .cx-hero .cx-qr figcaption em { font-size: .88rem; } }
 
 /* 첫 화면 원장 소개 */
 .cx-doctor-in { display: grid; gap: 1.8rem; justify-items: center; align-items: center; text-align: center; }

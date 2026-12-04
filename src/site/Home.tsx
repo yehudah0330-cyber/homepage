@@ -79,7 +79,7 @@ export default function SiteHome() {
           {/* PC에서만: 휴대폰으로 찍어 예약 */}
           <figure className="cx-qr">
             <img src="/images/reserve-qr.svg" alt="진료 예약 화면으로 가는 QR 코드" width="148" height="148" />
-            <figcaption><b>휴대폰으로 예약</b>카메라로 찍으세요</figcaption>
+            <figcaption><b>휴대폰으로 예약</b><span>카메라로 비추고<br />화면에 뜨는 주소를<br /><em>👆 꼭 눌러 주세요</em></span></figcaption>
           </figure>
         </div>
 
