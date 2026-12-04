@@ -12,7 +12,7 @@ const KIND = { confirmed: '예약 확정', pending: '시간 조정 안내', canc
 const notice = (r: Reservation) => {
   const when = `${prettyDate(r.date)} ${prettyTime(r.time)}`
   const lines = {
-    confirmed: [`${r.name}님, 예약이 확정되었습니다.`, '', `■ 일시: ${when}`, '■ 위치: 망포프라자 2층 (태장사거리)', `■ 변경·취소: ${clinic.phone}`, '', '감사합니다.'],
+    confirmed: [`${r.name}님, 예약이 확정되었습니다.`, '', `■ 일시: ${when}`, '■ 위치: 수원시 영통구 태장로 84 망포프라자 2층', `■ 변경·취소: ${clinic.phone}`, '', '감사합니다.'],
     pending: [`${r.name}님, 신청하신 ${when}은`, '예약이 많아 다른 시간을 안내드립니다.', '', '■ 가능한 시간: ', '', '편하신 시간을 답장해 주세요.', `문의: ${clinic.phone}`],
     cancelled: [`${r.name}님, ${when} 예약이 취소되었습니다.`, '', `다시 예약하시려면 ${clinic.phone}로 연락 주세요.`, '감사합니다.']
   }[r.status]
