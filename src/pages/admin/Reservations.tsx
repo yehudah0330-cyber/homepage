@@ -11,7 +11,7 @@ const offerText = (date: string, times: string[]) => `${prettyDate(date)} ${time
 // 다른 시간 제안 문구 (알림톡 검수를 받을 문구와 같게 유지합니다)
 const proposal = (r: Reservation, date: string, times: string[], reason: OfferReason = 'full') => [
   `[${clinic.name}]`,
-  `${r.name}님, ${r.status === 'confirmed' ? '예약하신' : '신청하신'} ${prettyDate(r.date)} ${prettyTime(r.time)} 시간은 ${OFFER_REASON[reason]}.`,
+  `${r.name}님, ${prettyDate(r.date)} ${prettyTime(r.time)} 예약 시간은 ${OFFER_REASON[reason]}.`,
   '아래 시간으로 옮겨도 될까요?', '', `■ ${offerText(date, times)}`,
   '', '아래에서 원하시는 시간을 골라 주세요.', '다른 날이나 시간도 고를 수 있습니다.',
   `${location.origin}/r/${r.id}`, `문의: ${clinic.phone}`

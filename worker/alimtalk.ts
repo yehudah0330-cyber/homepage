@@ -15,7 +15,7 @@ const PF_ID = 'KA01PF261204105059431wlX4JhsStaB'
 const TEMPLATE = {
   confirm: 'KA01TP261204151652216sdjFm3pZ1m7',
   cancel: 'KA01TP261204151946917U2GrPhUvEGS',
-  offer: '' // 시간 변경 제안: 카카오 검수 통과 후 템플릿 ID 를 넣습니다
+  offer: 'KA01TP261208143641554S5DOpa0MqUD' // 시간 변경 제안: 2026-12-08 검수 신청, 통과 확인 후 배포합니다
 } as const
 
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
