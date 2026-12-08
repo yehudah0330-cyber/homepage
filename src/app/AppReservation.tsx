@@ -1,10 +1,11 @@
 // 안내 메시지의 버튼으로 여는 "내 예약" 한 건 화면: 확인 · 시간 변경 · 취소
 // 예약 시각 2시간 전부터는 화면에서 바꿀 수 없고 전화로 안내합니다 (서버에서도 막습니다).
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { clinic } from '../config/clinic'
 import { booking, type OneReservation } from '../data/booking'
 import { DAY_NAMES, addDays, fromISO, prettyDate, prettyTime, toISO, toMin } from '../lib/date'
+import { OFFER_REASON } from '../data/types'
 import { daySlots } from '../lib/schedule'
 import { Icon } from '../site/Icon'
 import { useToday } from './useToday'
@@ -15,6 +16,7 @@ const STATUS = { pending: '예약 신청을 확인 중입니다.', confirmed: '�
 export default function AppReservation() {
   const { id = '' } = useParams()
   const { closed } = useToday()
+  const navigate = useNavigate()
   const [r, setR] = useState<OneReservation | null>(null)
   const [missing, setMissing] = useState('')
   const [changing, setChanging] = useState(false)
@@ -55,6 +57,17 @@ export default function AppReservation() {
       setBusy(false)
     }
   }
+  const accept = (t: string) => {
+    const offer = r?.offer
+    if (!offer || !window.confirm(`${prettyDate(offer.date)} ${prettyTime(t)}
+이 시간으로 예약할까요?`)) return
+    run(async () => {
+      await booking.accept(offer.id, t)
+      // 변경 신청에 걸린 제안이었으면 이 화면의 예약은 취소되고 새 예약이 확정됩니다
+      if (offer.id !== id) navigate(`/r/${offer.id}`, { replace: true })
+      return `${prettyDate(offer.date)} ${prettyTime(t)} 예약이 확정되었습니다.`
+    })
+  }
   const cancel = () => {
     if (!r || !window.confirm(`${prettyDate(r.date)} ${prettyTime(r.time)} 예약을 취소할까요?`)) return
     run(async () => {
@@ -88,6 +101,14 @@ export default function AppReservation() {
               <p className="ap-sum-when">{prettyDate(r.date)}<br />{prettyTime(r.time)}{r.status === 'confirmed' ? '에' : ''}</p>
               <p className={`ap-sum-when ap-state ${r.status}`}>{STATUS[r.status]}</p>
               <p className="ap-sum-when">{r.name}님{r.service ? ` · ${r.service}` : ''}</p>
+              {r.offer && !changing && (
+                <div className="ap-notice ap-offer">
+                  <p><b>{r.status === 'pending' ? '신청하신' : '예약하신'} 시간은 {OFFER_REASON[r.offer.reason ?? 'full']}.</b><br />아래 시간으로 옮겨도 될까요?</p>
+                  {r.offer.times.map((t) => (
+                    <button key={t} type="button" className="ap-btn gold" disabled={busy} onClick={() => accept(t)}>{prettyDate(r.offer!.date)} {prettyTime(t)} 선택</button>
+                  ))}
+                </div>
+              )}
               {r.next && <p className="ap-notice"><b>변경 신청 중</b><br />{prettyDate(r.next.date)} {prettyTime(r.next.time)}<br />병원이 확정하기 전까지는 위 예약이 그대로입니다.</p>}
               {r.status === 'cancelled' ? (
                 <Link className="ap-btn gold" to="/reserve">다시 예약하기</Link>
@@ -97,7 +118,7 @@ export default function AppReservation() {
                 <p className="ap-notice"><b>예약 {clinic.changeCutoffHours}시간 전부터는 전화로만 변경·취소할 수 있습니다.</b></p>
               ) : !changing ? (
                 <>
-                  <button type="button" className="ap-btn gold" disabled={busy} onClick={() => { setChanging(true); setInfo(''); setErr('') }}>시간 변경</button>
+                  <button type="button" className={`ap-btn ${r.offer ? 'line' : 'gold'}`} disabled={busy} onClick={() => { setChanging(true); setInfo(''); setErr('') }}>{r.offer ? '다른 날·시간 고르기' : '시간 변경'}</button>
                   <button type="button" className="ap-btn line" disabled={busy} onClick={cancel}>예약 취소</button>
                   <p>변경·취소는 예약 {clinic.changeCutoffHours}시간 전까지 할 수 있습니다.</p>
                 </>

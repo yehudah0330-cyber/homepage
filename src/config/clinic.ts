@@ -42,6 +42,8 @@ export const clinic = {
   } as Record<string, string>,
   slotMinutes: 30, // 예약 간격
   capacityPerSlot: 2, // 같은 시간에 받을 수 있는 인원
+  busyPerHour: 5, // 한 시간에 이 인원부터 관리자 화면에 "몰림"
+  maxPerHour: 8, // 한 시간에 이 인원이 차면 환자 신청을 받지 않음
   bookingDays: 14, // 오늘부터 며칠 앞까지 예약 가능
   changeCutoffHours: 2, // 환자가 화면에서 변경·취소할 수 있는 마감 (예약 몇 시간 전까지)
   // TODO 오시는 길 안내: 문장을 추가하면 홈페이지·앱에 자동으로 나타납니다. 비워 두면 숨겨집니다.

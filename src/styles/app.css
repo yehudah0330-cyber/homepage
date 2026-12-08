@@ -204,6 +204,7 @@
 .ap-mine.confirmed span { background: #cfe9cd; color: #1f5233; }
 .ap-mine.cancelled { opacity: .6; }
 .ap-mine.cancelled span { background: #eee; color: #555; }
+.ap-offer { display: grid; gap: .6rem; }
 .ap-mine .ap-btn { justify-self: start; margin-top: .3rem; font-weight: 700; }
 .ap-mine button { justify-self: start; min-height: 2.5rem; padding: 0; border: 0; background: none; text-decoration: underline; color: var(--soft); font-size: .8rem; }
 /* 개인정보 안내: 큰 글씨에서 넘치지 않게 */

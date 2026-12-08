@@ -471,6 +471,24 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outlin
 .adm-manual { grid-column: 1 / -1; }
 .adm-manual summary { cursor: pointer; padding: .35rem 0; font-size: .85rem; text-decoration: underline; width: fit-content; }
 .adm-edit { display: grid; gap: .4rem; }
+.slots li { position: relative; }
+.slot-drops { position: absolute; inset: 0 0 0 3.5rem; display: flex; gap: .3rem; z-index: 2; }
+.slot-drops span { flex: 1; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--green); border-radius: 8px; background: rgba(255,255,255,.88); font-size: .8rem; font-weight: 700; }
+.slot-drops span.over, .cal-day.over { background: #fee9a8; }
+.adm-modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 1rem; overflow: auto; background: rgba(0,0,0,.45); }
+.adm-modal .adm-card { width: min(30rem, 100%); }
+[draggable="true"] { cursor: grab; }
+.adm-why { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; }
+.adm-why button { min-height: 2.75rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: .85rem; cursor: pointer; }
+.adm-why button[aria-pressed="true"] { border: 2px solid var(--green); font-weight: 800; }
+.adm-quarters { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.8rem, 1fr)); gap: .3rem; }
+.adm-quarters button { display: grid; min-height: 2.75rem; padding: .2rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-size: .85rem; cursor: pointer; }
+.adm-quarters button small { font-size: .7rem; color: var(--muted); }
+.adm-quarters button.busy { background: #fbeae7; }
+.adm-quarters button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+.adm-quarters button[aria-pressed="true"] small { color: #fff; }
+.adm-preview { white-space: pre-line; padding: .6rem; border-radius: 8px; background: #fff7c2; font-size: .85rem; overflow-wrap: anywhere; }
+.adm-offer { padding: .4rem .6rem; border-radius: 8px; background: #fff7c2; font-size: .85rem; }
 .adm-card input, .adm-card select { min-height: 2.75rem; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; min-width: 0; }
 .adm-check { display: flex; gap: .5rem; align-items: flex-start; margin: .6rem 0; font-size: .85rem; }
 .adm-check input { width: 1.2rem; height: 1.2rem; flex: none; }

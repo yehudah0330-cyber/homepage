@@ -7,14 +7,15 @@
 import { prettyDate, prettyTime } from '../src/lib/date'
 
 export type AlimEnv = { SOLAPI_API_KEY?: string; SOLAPI_API_SECRET?: string; SOLAPI_URL?: string }
-export type AlimResult = 'sent' | 'failed' | 'nophone'
+export type AlimResult = 'sent' | 'failed' | 'nophone' | 'notemplate'
 
 const API = 'https://api.solapi.com/messages/v4/send'
 const FROM = '0312730061'
 const PF_ID = 'KA01PF261204105059431wlX4JhsStaB'
 const TEMPLATE = {
   confirm: 'KA01TP261204151652216sdjFm3pZ1m7',
-  cancel: 'KA01TP261204151946917U2GrPhUvEGS'
+  cancel: 'KA01TP261204151946917U2GrPhUvEGS',
+  offer: '' // 시간 변경 제안: 카카오 검수 통과 후 템플릿 ID 를 넣습니다
 } as const
 
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
@@ -31,14 +32,16 @@ async function authorization(key: string, secret: string) {
 export async function sendAlimtalk(
   env: AlimEnv,
   kind: keyof typeof TEMPLATE,
-  r: { id: string; name: string; phone: string; date: string; time: string }
+  r: { id: string; name: string; phone: string; date: string; time: string },
+  extra: Record<string, string> = {}
 ): Promise<AlimResult | undefined> {
+  if (!TEMPLATE[kind]) return 'notemplate'
   const key = env.SOLAPI_API_KEY?.trim()
   const secret = env.SOLAPI_API_SECRET?.trim()
   if (!key || !secret) return undefined
   if (!/^01[016789]\d{7,8}$/.test(r.phone)) return 'nophone'
-  const variables: Record<string, string> = { '#{이름}': r.name, '#{날짜}': prettyDate(r.date), '#{시간}': prettyTime(r.time) }
-  if (kind === 'confirm') variables['#{코드}'] = r.id
+  const variables: Record<string, string> = { '#{이름}': r.name, '#{날짜}': prettyDate(r.date), '#{시간}': prettyTime(r.time), ...extra }
+  if (kind !== 'cancel') variables['#{코드}'] = r.id
   // SOLAPI_URL 은 내 컴퓨터 시험용입니다 (127.0.0.1 만 허용)
   const url = env.SOLAPI_URL?.startsWith('http://127.0.0.1') ? env.SOLAPI_URL : API
   try {
