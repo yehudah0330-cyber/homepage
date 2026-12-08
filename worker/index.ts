@@ -8,13 +8,14 @@
 import { clinic } from '../src/config/clinic'
 import { daySlots } from '../src/lib/schedule'
 import { pageRequest, redirect } from './pages'
+import { sendAlimtalk, type AlimEnv } from './alimtalk'
 import { prettyDate, prettyTime } from '../src/lib/date'
 import { login, logoutAll, logoutCookie, passwordReady, sessionRole, type Role } from './auth'
 
 // ── 최소 타입 (외부 타입 패키지 없이 사용) ──
 type Stmt = { bind: (...v: unknown[]) => Stmt; first: <T = Record<string, unknown>>() => Promise<T | null>; all: <T = Record<string, unknown>>() => Promise<{ results: T[] }>; run: () => Promise<unknown> }
 type D1 = { prepare: (q: string) => Stmt; batch: (s: Stmt[]) => Promise<unknown> }
-type Env = { DB: D1; ASSETS: { fetch: (r: Request) => Promise<Response> }; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string; ADMIN_PASSWORD?: string; STAFF1_PASSWORD?: string; STAFF2_PASSWORD?: string; BOOKING_OPEN?: string; DISCORD_WEBHOOK_URL?: string }
+type Env = AlimEnv & { DB: D1; ASSETS: { fetch: (r: Request) => Promise<Response> }; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string; ADMIN_PASSWORD?: string; STAFF1_PASSWORD?: string; STAFF2_PASSWORD?: string; BOOKING_OPEN?: string; DISCORD_WEBHOOK_URL?: string }
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } })
 const fail = (msg: string, status = 400) => json({ error: msg }, status)
@@ -399,7 +400,14 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
       await db.prepare('UPDATE reservations SET status=?, date=?, time=? WHERE id=?').bind(status, date, time, y).run()
       // 변경 신청을 확정하면 기존 예약은 취소됩니다
       if (status === 'confirmed' && r.replaces) await db.prepare("UPDATE reservations SET status='cancelled' WHERE id=?").bind(r.replaces).run()
-      return json(toRes({ ...r, status, date, time }))
+      // 환자에게 알림톡: 새로 확정(시간을 바꿔 확정 포함)하거나 취소했을 때. 지난 예약과 변경 신청 거절은 보내지 않습니다
+      const next = { ...r, status, date, time }
+      const moved = date !== r.date || time !== r.time
+      const kind = status === 'confirmed' && (r.status !== 'confirmed' || moved) ? 'confirm'
+        : status === 'cancelled' && r.status !== 'cancelled' && !(r.replaces && r.status === 'pending') ? 'cancel'
+        : null
+      const alimtalk = kind && startsAt(next) > Date.now() ? await sendAlimtalk(env, kind, next) : undefined
+      return json({ ...toRes(next), alimtalk })
     }
     if (x === 'reservations' && !y && m === 'GET') {
       await purge(db)

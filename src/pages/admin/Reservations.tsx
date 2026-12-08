@@ -19,6 +19,13 @@ const notice = (r: Reservation) => {
   return [`[${clinic.name}]`, ...lines].join('\n')
 }
 
+// 확정·취소 때 서버가 알림톡을 보낸 결과
+const ALIM = {
+  sent: { kind: 'ok', text: '환자에게 알림톡을 보냈습니다.' },
+  failed: { kind: 'error', text: '알림톡을 보내지 못했습니다. "문구만 복사"나 전화로 안내해 주세요.' },
+  nophone: { kind: 'info', text: '휴대전화 번호가 없어 알림톡을 보내지 않았습니다.' }
+} as const
+
 // 넓은 PC 화면에서는 왼쪽 달력, 오른쪽 예약 내용. 화면 크기가 바뀌면 다시 맞춥니다.
 function useViewport() {
   const read = () => ({ wide: window.matchMedia('(min-width: 1100px)').matches, height: window.innerHeight })
@@ -46,6 +53,7 @@ export default function Reservations() {
   const [all, setAll] = useState<Reservation[] | null>(null)
   const [closed, setClosed] = useState<Record<string, string>>({})
   const [err, setErr] = useState('')
+  const [alim, setAlim] = useState<{ name: string; result: keyof typeof ALIM } | null>(null)
   const [view, setView] = useState<'cal' | 'list'>('cal')
   const [day, setDay] = useState(todayISO())
   const [month, setMonth] = useState(todayISO().slice(0, 7))
@@ -80,7 +88,9 @@ export default function Reservations() {
 
   const run = async (job: () => Promise<unknown>) => {
     try {
-      await job()
+      setAlim(null)
+      const done = (await job()) as { name?: string; alimtalk?: keyof typeof ALIM } | undefined
+      if (done?.alimtalk) setAlim({ name: done.name ?? '', result: done.alimtalk })
       setEdit('')
       await load()
     } catch (e) {
@@ -305,6 +315,7 @@ export default function Reservations() {
         <button type="button" className="btn ghost" onClick={() => { if (!adding) setForm({ ...form, date: day }); setAdding(!adding) }}>{adding ? '닫기' : '＋ 직접 추가'}</button>
       </div>
       {err && <Msg kind="error">{err}</Msg>}
+      {alim && <Msg kind={ALIM[alim.result].kind}><b>{alim.name}님</b> · {ALIM[alim.result].text}</Msg>}
       {!side && addForm}
       {!all ? <p className="muted">불러오는 중…</p> : side ? (
         <div className="cal-wrap">

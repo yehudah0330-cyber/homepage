@@ -31,5 +31,5 @@ export const booking = {
   logoutAll: () => call('/api/admin/logout-all', 'POST'),
   list: () => call<Reservation[]>('/api/admin/reservations'),
   add: (input: Input) => call('/api/admin/reservations', 'POST', input),
-  update: (id: string, change: Partial<Pick<Reservation, 'status' | 'date' | 'time'>>) => call(`/api/admin/reservations/${id}`, 'PATCH', change)
+  update: (id: string, change: Partial<Pick<Reservation, 'status' | 'date' | 'time'>>) => call<Reservation & { alimtalk?: 'sent' | 'failed' | 'nophone' }>(`/api/admin/reservations/${id}`, 'PATCH', change)
 }
