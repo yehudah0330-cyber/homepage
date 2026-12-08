@@ -231,6 +231,7 @@ export default function AppBook() {
             <div key={r.id} className={`ap-mine ${r.status}`}>
               <p><b>{prettyDate(r.date)} {prettyTime(r.time)}</b> <span>{STATUS[r.status]}</span></p>
               <p>{r.name}님 · {prettyPhone(r.phone)}{r.service ? ` · ${r.service}` : ''}</p>
+              {r.status !== 'cancelled' && <Link className="ap-btn line" to={`/r/${r.id}`}>시간 변경</Link>}
               {r.status !== 'cancelled' && <button type="button" onClick={() => cancel(r)}>예약 취소</button>}
             </div>
           ))}

@@ -26,6 +26,7 @@ export default function AppReservation() {
 
   const load = useCallback(() => booking.one(id).then(setR).catch((e: Error) => setMissing(e.message)), [id])
   useEffect(() => { load() }, [load])
+  useEffect(() => { window.scrollTo(0, 0) }, [id])
 
   const slotsOf = (iso: string) => {
     if (closed[iso] !== undefined) return []
@@ -76,6 +77,7 @@ export default function AppReservation() {
       <div className="ap-page">
         <main className="ap-body top">
           <h1>내 예약</h1>
+          <Link to="/reserve">‹ 예약 화면으로</Link>
           {info && <div className="ap-done" role="status"><p><b>{info}</b></p></div>}
           {missing ? (
             <section className="ap-card"><p>{missing}</p></section>

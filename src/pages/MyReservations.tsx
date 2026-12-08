@@ -56,13 +56,14 @@ export default function MyReservations() {
       {err && <Msg kind="error">{err}</Msg>}
       {info && <Msg kind="ok">{info}</Msg>}
       <button type="button" className="btn primary" onClick={() => search()}>내 예약 찾기</button>
-      <p className="muted">시간을 바꾸려면 취소 후 다시 신청하시거나 {clinic.phone}로 연락해 주세요. <Link to="/reserve">예약 신청하기</Link></p>
+      <p className="muted">시간 변경·취소는 예약 {clinic.changeCutoffHours}시간 전까지 할 수 있고, 이후에는 {clinic.phone}로 연락해 주세요. <Link to="/reserve">예약 신청하기</Link></p>
 
       {list && (list.length === 0 ? <Msg kind="info">예정된 예약이 없어요.</Msg> : list.map((r) => (
         <article key={r.id} className="card">
           <p className="big">{prettyDate(r.date)}</p>
           <p className="big">{prettyTime(r.time)}</p>
           <p><b>{STATUS[r.status]}</b>{r.service ? ` · ${r.service}` : ''}</p>
+          {r.status !== 'cancelled' && <Link className="btn primary" to={`/r/${r.id}`}>시간 변경</Link>}
           {r.status !== 'cancelled' && (ask === r.id ? (
             <div className="two">
               <button type="button" className="btn danger" onClick={() => cancel(r)}>네, 취소할게요</button>
