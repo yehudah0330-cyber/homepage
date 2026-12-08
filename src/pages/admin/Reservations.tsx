@@ -22,7 +22,7 @@ const notice = (r: Reservation) => {
 // 확정·취소 때 서버가 알림톡을 보낸 결과
 const ALIM = {
   sent: { kind: 'ok', text: '환자에게 알림톡을 보냈습니다.' },
-  failed: { kind: 'error', text: '알림톡을 보내지 못했습니다. "문구만 복사"나 전화로 안내해 주세요.' },
+  failed: { kind: 'error', text: '알림톡을 보내지 못했습니다. 전화나 "직접 안내"로 알려 주세요.' },
   nophone: { kind: 'info', text: '휴대전화 번호가 없어 알림톡을 보내지 않았습니다.' }
 } as const
 
@@ -112,6 +112,16 @@ export default function Reservations() {
   const count = (r: Reservation) => live(r.date).filter((x) => x.time === r.time).length
   const offReason = (d: string) => closed[d] ?? clinic.closedHolidays[d] ?? (clinic.hours[fromISO(d).getDay()] ? undefined : '휴진')
 
+  // 카톡·문자로 직접 안내하는 버튼
+  const manual = (r: Reservation) => (
+    <>
+      {/* PC: 한 번에 복사하고 채팅 목록 열기 */}
+      <a className="btn kakao adm-onego" href={clinic.kakaoManager} target="_blank" rel="noopener noreferrer" onClick={() => copy(r)}>{r.status === 'pending' ? '시간 변경 안내: 복사하고 채팅 열기' : '복사하고 채팅 열기'}</a>
+      <button type="button" className="btn kakao adm-copy" onClick={() => copy(r)}><span className="adm-copy-pc">{r.status === 'pending' ? '시간 변경 안내 복사' : '문구만 복사'}</span><span className="adm-copy-phone">{r.status === 'pending' ? '시간 변경 안내 카톡 복사' : '카톡 문구 복사'}</span></button>
+      {r.phone && <a className="btn ghost adm-sms" href={`sms:${r.phone}?body=${encodeURIComponent(notice(r))}`}>{r.status === 'pending' ? '시간 변경 안내 문자' : '문자 보내기'}</a>}
+    </>
+  )
+
   const card = (r: Reservation) => (
     <article key={r.id} className={`adm-card ${r.status}`}>
       <p className="adm-when">
@@ -128,10 +138,13 @@ export default function Reservations() {
         {r.status !== 'confirmed' && <button type="button" className="btn primary" onClick={() => run(() => booking.update(r.id, { status: 'confirmed' }))}>확정</button>}
         <button type="button" className="btn ghost" onClick={() => { setEdit(edit === r.id ? '' : r.id); setDate(r.date); setTime(r.time) }}>시간 변경</button>
         {r.status !== 'cancelled' && <button type="button" className="btn ghost" onClick={() => { if (window.confirm(`${r.name}님 예약을 취소할까요?`)) run(() => booking.update(r.id, { status: 'cancelled' })) }}>취소</button>}
-        {/* PC: 한 번에 복사하고 채팅 목록 열기 */}
-        <a className="btn kakao adm-onego" href={clinic.kakaoManager} target="_blank" rel="noopener noreferrer" onClick={() => copy(r)}>{r.status === 'pending' ? '시간 변경 안내: 복사하고 채팅 열기' : '복사하고 채팅 열기'}</a>
-        <button type="button" className="btn kakao adm-copy" onClick={() => copy(r)}><span className="adm-copy-pc">{r.status === 'pending' ? '시간 변경 안내 복사' : '문구만 복사'}</span><span className="adm-copy-phone">{r.status === 'pending' ? '시간 변경 안내 카톡 복사' : '카톡 문구 복사'}</span></button>
-        {r.phone && <a className="btn ghost adm-sms" href={`sms:${r.phone}?body=${encodeURIComponent(notice(r))}`}>{r.status === 'pending' ? '시간 변경 안내 문자' : '문자 보내기'}</a>}
+        {/* 확정·취소는 알림톡이 자동으로 가므로 직접 안내 버튼은 접어 둡니다 */}
+        {r.status === 'pending' ? manual(r) : (
+          <details className="adm-manual">
+            <summary>직접 안내</summary>
+            <div className="adm-btns">{manual(r)}</div>
+          </details>
+        )}
       </div>
       {copied?.id === r.id + r.status && (
         <div className="adm-copied" role="status">

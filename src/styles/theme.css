@@ -468,6 +468,8 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outlin
 .adm-busy { margin-left: .5rem; padding: .05rem .5rem; border-radius: 999px; background: #a33a2c; color: #fff; font-size: .75rem; font-weight: 700; }
 .adm-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); gap: .4rem; }
 .adm-btns .btn, .adm-edit .btn { min-height: 2.75rem; font-size: .85rem; width: auto; }
+.adm-manual { grid-column: 1 / -1; }
+.adm-manual summary { cursor: pointer; padding: .35rem 0; font-size: .85rem; text-decoration: underline; width: fit-content; }
 .adm-edit { display: grid; gap: .4rem; }
 .adm-card input, .adm-card select { min-height: 2.75rem; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; min-width: 0; }
 .adm-check { display: flex; gap: .5rem; align-items: flex-start; margin: .6rem 0; font-size: .85rem; }
