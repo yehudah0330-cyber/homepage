@@ -228,7 +228,7 @@ export default function Reservations() {
         <>
           <p className="adm-preview">{proposal(r, date, times2, why)}</p>
           <button type="button" className="btn primary" onClick={() => run(() => booking.offer(r.id, date, times2, why))}>환자에게 제안 보내기</button>
-          {times2.length === 1 && <button type="button" className="btn ghost" onClick={() => { if (window.confirm('전화 등으로 환자 동의를 받으셨나요? 바로 확정합니다.')) run(() => booking.update(r.id, { date, time: times2[0], status: 'confirmed' })) }}>동의받음 · 바로 확정</button>}
+          {times2.length === 1 && <button type="button" className="btn ghost" onClick={() => { if (window.confirm('전화 등으로 환자 동의를 받으셨나요? 바로 확정합니다.')) run(() => booking.update(r.id, { date, time: times2[0], status: 'confirmed' })) }}>카톡·전화로 동의받음 · 바로 확정</button>}
         </>
       )}
     </div>
@@ -325,7 +325,7 @@ export default function Reservations() {
 
   const addForm = adding && (
         <form className="adm-card" onSubmit={add} ref={formRef}>
-          <p><b>전화·방문 예약 추가</b></p>
+          <p className="adm-form-title">전화 예약 또는 방문 예약한 분 직접 넣기</p>
           <input required placeholder="이름" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <input inputMode="tel" placeholder="전화번호 (선택)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <input type="date" required aria-label="날짜" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
@@ -339,6 +339,7 @@ export default function Reservations() {
             })}
           </fieldset>
           <button type="submit" className="btn primary">추가</button>
+          <button type="button" className="btn ghost" onClick={() => setAdding(false)}>닫기</button>
         </form>
       )
   // 신청이 있는 달로 옮겨 가서 그 예약을 펼칩니다
@@ -463,7 +464,7 @@ export default function Reservations() {
           <div className="adm-card">
             <p><b>{target.name}님 시간 옮기기</b><br />지금: {prettyDate(target.date)} {prettyTime(target.time)}</p>
             {panel(target)}
-            <button type="button" className="btn ghost" onClick={() => setMoving('')}>그만두기</button>
+            <button type="button" className="btn ghost" onClick={() => setMoving('')}>닫기 (바꾸지 않음)</button>
           </div>
         </div>
       )}

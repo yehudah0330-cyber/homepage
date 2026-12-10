@@ -631,3 +631,6 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outlin
 
 /* 앱 한의사 소개: 팔짱 낀 상반신 사진 */
 .doc-half { display: block; width: min(17rem, 100%); height: auto; margin: 0 auto; border-radius: 1rem; }
+.adm-modal .adm-card > .btn.ghost { min-height: 2.75rem; font-size: .85rem; }
+.adm-form-title { font-size: 1.1rem; font-weight: 900; color: #2b1d12; }
+form.adm-card > .btn { min-height: 2.75rem; font-size: .95rem; }
