@@ -1,15 +1,37 @@
 // 예약 현황: 확인할 신청이 맨 위, 그 아래 달력(기본) 또는 목록. 1분마다 새로 불러옵니다.
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { Msg } from '../../components/ui'
 import { clinic } from '../../config/clinic'
 import { booking } from '../../data/booking'
-import type { Reservation } from '../../data/types'
-import { DAY_NAMES, fromISO, normPhone, prettyDate, prettyPhone, prettyTime, toISO, todayISO } from '../../lib/date'
+import { OFFER_REASON, type OfferReason, type Reservation } from '../../data/types'
+import { DAY_NAMES, fromISO, fromMin, normPhone, toMin, prettyDate, prettyPhone, prettyTime, toISO, todayISO } from '../../lib/date'
 import { daySlots } from '../../lib/schedule'
+
+const offerText = (date: string, times: string[]) => `${prettyDate(date)} ${times.map(prettyTime).join(' 또는 ')}`
+// 다른 시간 제안 문구 (알림톡 검수를 받을 문구와 같게 유지합니다)
+const proposal = (r: Reservation, date: string, times: string[], reason: OfferReason = 'full') => [
+  `[${clinic.name}]`,
+  `${r.name}님, ${prettyDate(r.date)} ${prettyTime(r.time)} 예약 시간은 ${OFFER_REASON[reason]}.`,
+  '아래 시간으로 옮겨도 될까요?', '', `■ ${offerText(date, times)}`,
+  '', '아래에서 원하시는 시간을 골라 주세요.', '다른 날이나 시간도 고를 수 있습니다.',
+  `${location.origin}/r/${r.id}`, `문의: ${clinic.phone}`
+].join('\n')
+// 15분 간격 시각 (점심시간 제외)
+function quarterSlots(iso: string) {
+  const h = clinic.hours[fromISO(iso || todayISO()).getDay()]
+  if (!h) return []
+  const out: string[] = []
+  for (let t = toMin(h.open); t <= toMin(h.close) - 15; t += 15) {
+    if (h.lunchStart && h.lunchEnd && t >= toMin(h.lunchStart) && t < toMin(h.lunchEnd)) continue
+    out.push(fromMin(t))
+  }
+  return out
+}
 
 // 환자에게 보내는 안내 문구 (카톡 붙여넣기와 문자에 같이 씁니다)
 const KIND = { confirmed: '예약 확정', pending: '시간 조정 안내', cancelled: '예약 취소' } as const
 const notice = (r: Reservation) => {
+  if (r.offer) return proposal(r, r.offer.date, r.offer.times, r.offer.reason)
   const when = `${prettyDate(r.date)} ${prettyTime(r.time)}`
   const lines = {
     confirmed: [`${r.name}님, 예약이 확정되었습니다.`, '', `■ 일시: ${when}`, '■ 위치: 수원시 영통구 태장로 84 망포프라자 2층', `■ 변경·취소: ${clinic.phone}`, '', '감사합니다.'],
@@ -23,7 +45,8 @@ const notice = (r: Reservation) => {
 const ALIM = {
   sent: { kind: 'ok', text: '환자에게 알림톡을 보냈습니다.' },
   failed: { kind: 'error', text: '알림톡을 보내지 못했습니다. 전화나 "직접 안내"로 알려 주세요.' },
-  nophone: { kind: 'info', text: '휴대전화 번호가 없어 알림톡을 보내지 않았습니다.' }
+  nophone: { kind: 'info', text: '휴대전화 번호가 없어 알림톡을 보내지 않았습니다.' },
+  notemplate: { kind: 'info', text: '제안을 저장했습니다. 제안 알림톡은 카카오 심사 전이라 아직 가지 않습니다.' }
 } as const
 
 // 넓은 PC 화면에서는 왼쪽 달력, 오른쪽 예약 내용. 화면 크기가 바뀌면 다시 맞춥니다.
@@ -46,6 +69,8 @@ function nameLines(height: number, weeks: number) {
   const line = Math.min(0.8 * rem, 0.024 * height) * 1.25 + 0.5
   return Math.max(1, Math.floor((cell - Math.min(rem, 0.024 * height) * 1.5 - 6) / line))
 }
+// 끌어 옮기기는 마우스를 쓰는 PC에서만 (휴대폰은 화면 스크롤과 겹칩니다)
+const canDrag = window.matchMedia('(hover: hover) and (pointer: fine)').matches
 const byTime = (a: Reservation, b: Reservation) => (a.date + a.time).localeCompare(b.date + b.time)
 
 export default function Reservations() {
@@ -60,12 +85,16 @@ export default function Reservations() {
   const [picked, setPicked] = useState('')
   const [edit, setEdit] = useState('')
   const [date, setDate] = useState('')
-  const [time, setTime] = useState('')
+  const [times2, setTimes2] = useState<string[]>([]) // 제안할 시간 (최대 2개)
+  const [why, setWhy] = useState<OfferReason>('full')
+  const [dragging, setDragging] = useState('') // 끌고 있는 예약 번호
+  const [moving, setMoving] = useState('') // 끌어다 놓고 확인을 기다리는 예약 번호
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState({ name: '', phone: '', date: todayISO(), time: '10:00', service: '' })
   const [copied, setCopied] = useState<{ id: string; ok: boolean } | null>(null)
   const dayRef = useRef<HTMLElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
+  const hover = useRef<{ date: string; timer?: number }>({ date: '' }) // 끄는 중 달력 날짜 위에 머문 시간
 
   const load = useCallback(
     () => Promise.all([booking.list(), booking.closedDays()]).then(([l, c]) => { setAll(l); setClosed(c); setErr('') }).catch((e: Error) => setErr(e.message)),
@@ -92,6 +121,7 @@ export default function Reservations() {
       const done = (await job()) as { name?: string; alimtalk?: keyof typeof ALIM } | undefined
       if (done?.alimtalk) setAlim({ name: done.name ?? '', result: done.alimtalk })
       setEdit('')
+      setMoving('')
       await load()
     } catch (e) {
       setErr((e as Error).message)
@@ -109,8 +139,100 @@ export default function Reservations() {
   const confirmed = coming.filter((r) => r.status === 'confirmed')
   const cancelled = coming.filter((r) => r.status === 'cancelled')
   const live = (d: string) => list.filter((r) => r.date === d && r.status !== 'cancelled')
-  const count = (r: Reservation) => live(r.date).filter((x) => x.time === r.time).length
+  const inHour = (d: string, t: string) => live(d).filter((x) => x.time.slice(0, 2) === t.slice(0, 2)).length
+  const toggleTime = (t: string) => setTimes2((now) => (now.includes(t) ? now.filter((x) => x !== t) : [...now, t].slice(-2).sort()))
   const offReason = (d: string) => closed[d] ?? clinic.closedHolidays[d] ?? (clinic.hours[fromISO(d).getDay()] ? undefined : '휴진')
+
+  const startPanel = (r: Reservation, d: string, picks: string[]) => {
+    setDate(d)
+    setTimes2(picks)
+    setWhy(inHour(r.date, r.time) >= clinic.busyPerHour ? 'full' : 'taken')
+  }
+  // ── 끌어 옮기기: 놓아도 바로 바뀌지 않고 확인창을 엽니다 ──
+  const drag = (r: Reservation) => !canDrag || r.date < todayISO() ? {} : {
+    draggable: true,
+    onDragStart: (e: DragEvent) => {
+      e.dataTransfer.setData('text/plain', r.id)
+      e.dataTransfer.effectAllowed = 'move'
+      // 끌기 시작하는 순간에 화면을 바꾸면 크롬이 끌기를 멈춰서 한 박자 뒤에 표시합니다
+      setTimeout(() => {
+        setDragging(r.id)
+        // 오른쪽 시간표를 그 예약의 날짜·시간으로 맞춥니다
+        if (r.date !== day) { setDay(r.date); setPicked('') }
+        setTimeout(() => {
+          const box = document.querySelector('.side-scroll')
+          const row = box?.querySelector(`li[data-time="${r.time}"]`)
+          if (box && row) box.scrollTop += row.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2
+        }, 60)
+      }, 0)
+    },
+    onDragEnd: () => { stopHover(); setDragging('') }
+  }
+  const stopHover = () => { window.clearTimeout(hover.current.timer); hover.current = { date: '' } }
+  // 끄는 채로 달력의 다른 날짜에 잠깐 머물면 오른쪽 시간표가 그 날짜로 바뀝니다
+  const peek = (d: string) => {
+    if (!dragging || hover.current.date === d) return
+    stopHover()
+    hover.current = { date: d, timer: window.setTimeout(() => { setDay(d); setPicked('') }, 600) }
+  }
+  // 오른쪽 칸 위·아래 끝에 가져가면 저절로 스크롤합니다
+  const edgeScroll = (e: DragEvent) => {
+    stopHover()
+    const box = e.currentTarget
+    const { top, bottom } = box.getBoundingClientRect()
+    if (e.clientY < top + 45) box.scrollTop -= 14
+    else if (e.clientY > bottom - 45) box.scrollTop += 14
+  }
+  const dropOn = (d: string, t?: string) => ({
+    onDragOver: (e: DragEvent) => {
+      if (!dragging || d < todayISO() || offReason(d) !== undefined) return
+      e.preventDefault()
+      e.currentTarget.classList.add('over')
+      if (t === undefined) peek(d)
+    },
+    onDragLeave: (e: DragEvent) => e.currentTarget.classList.remove('over'),
+    onDrop: (e: DragEvent) => {
+      e.preventDefault()
+      e.currentTarget.classList.remove('over')
+      stopHover()
+      const r = (all ?? []).find((x) => x.id === dragging)
+      setDragging('')
+      if (!r || (d === r.date && (t === undefined || t === r.time))) return
+      startPanel(r, d, t ? [t] : [])
+      setEdit('')
+      setMoving(r.id)
+    }
+  })
+
+  // 날짜·15분 버튼을 고르고 제안하거나 확정하는 칸
+  const panel = (r: Reservation) => (
+    <div className="adm-edit">
+      <input type="date" aria-label="새 날짜" min={todayISO()} value={date} onChange={(e) => { setDate(e.target.value); setTimes2([]) }} />
+      <div className="adm-why" role="group" aria-label="안내 사유">
+        <button type="button" aria-pressed={why === 'taken'} onClick={() => setWhy('taken')}>먼저 예약한 분 있음</button>
+        <button type="button" aria-pressed={why === 'full'} onClick={() => setWhy('full')}>예약 꽉 참</button>
+      </div>
+      {date === r.date && (() => {
+        // 신청 시간 15분 전·후 (진료시간 안에서)
+        const near = quarterSlots(date).filter((t) => Math.abs(toMin(t) - toMin(r.time)) === 15)
+        return near.length > 0 && <button type="button" className="btn ghost" onClick={() => setTimes2(near)}>15분 전·후 고르기 ({near.join(' · ')})</button>
+      })()}
+      <p><small>시간을 1~2개 누르세요. 아래 숫자는 이미 잡힌 인원입니다.</small></p>
+      <div className="adm-quarters">
+        {quarterSlots(date).map((t) => {
+          const n = live(date).filter((x) => x.time === t && x.id !== r.id).length
+          return <button key={t} type="button" className={inHour(date, t) >= clinic.busyPerHour ? 'busy' : ''} aria-pressed={times2.includes(t)} onClick={() => toggleTime(t)}>{t}<small>{n ? `${n}명` : '빔'}</small></button>
+        })}
+      </div>
+      {times2.length > 0 && (
+        <>
+          <p className="adm-preview">{proposal(r, date, times2, why)}</p>
+          <button type="button" className="btn primary" onClick={() => run(() => booking.offer(r.id, date, times2, why))}>환자에게 제안 보내기</button>
+          {times2.length === 1 && <button type="button" className="btn ghost" onClick={() => { if (window.confirm('전화 등으로 환자 동의를 받으셨나요? 바로 확정합니다.')) run(() => booking.update(r.id, { date, time: times2[0], status: 'confirmed' })) }}>카톡·전화로 동의받음 · 바로 확정</button>}
+        </>
+      )}
+    </div>
+  )
 
   // 카톡·문자로 직접 안내하는 버튼
   const manual = (r: Reservation) => (
@@ -126,7 +248,7 @@ export default function Reservations() {
     <article key={r.id} className={`adm-card ${r.status}`}>
       <p className="adm-when">
         {prettyDate(r.date)} <b>{prettyTime(r.time)}</b>
-        {r.status !== 'cancelled' && count(r) > clinic.capacityPerSlot && <span className="adm-busy">몰림 {count(r)}명</span>}
+        {r.status !== 'cancelled' && inHour(r.date, r.time) >= clinic.busyPerHour && <span className="adm-busy">몰림 {Number(r.time.slice(0, 2))}시대 {inHour(r.date, r.time)}명</span>}
       </p>
       {r.replaces && r.status === 'pending' && (() => {
         const old = (all ?? []).find((x) => x.id === r.replaces)
@@ -134,9 +256,16 @@ export default function Reservations() {
       })()}
       <p><b>{r.name}</b>{r.service && <> · {r.service}</>} <small>{r.status === 'pending' ? '확인 전' : r.status === 'confirmed' ? '확정' : '취소'}</small></p>
       {r.phone && <p><a href={`tel:${r.phone}`}>{prettyPhone(r.phone)}</a></p>}
+      {r.offer && (
+        <p className="adm-offer">
+          <b>답변 대기</b> {offerText(r.offer.date, r.offer.times)} 제안함{' '}
+          <button type="button" className="linkbtn" onClick={() => run(() => booking.offer(r.id, r.offer!.date, []))}>제안 취소</button>
+          {' '}<a href={`/r/${r.id}`} target="_blank" rel="noopener noreferrer">환자 화면 보기</a>
+        </p>
+      )}
       <div className="adm-btns">
         {r.status !== 'confirmed' && <button type="button" className="btn primary" onClick={() => run(() => booking.update(r.id, { status: 'confirmed' }))}>확정</button>}
-        <button type="button" className="btn ghost" onClick={() => { setEdit(edit === r.id ? '' : r.id); setDate(r.date); setTime(r.time) }}>시간 변경</button>
+        <button type="button" className="btn ghost" onClick={() => { setEdit(edit === r.id ? '' : r.id); startPanel(r, r.date, []) }}>시간 변경</button>
         {r.status !== 'cancelled' && <button type="button" className="btn ghost" onClick={() => { if (window.confirm(`${r.name}님 예약을 취소할까요?`)) run(() => booking.update(r.id, { status: 'cancelled' })) }}>취소</button>}
         {/* 확정·취소는 알림톡이 자동으로 가므로 직접 안내 버튼은 접어 둡니다 */}
         {r.status === 'pending' ? manual(r) : (
@@ -159,13 +288,7 @@ export default function Reservations() {
             : <><p>자동 복사가 안 됐습니다. 아래 글을 직접 복사해 주세요.</p><textarea readOnly rows={8} value={notice(r)} onFocus={(e) => e.target.select()} /></>}
         </div>
       )}
-      {edit === r.id && (
-        <div className="adm-edit">
-          <input type="date" aria-label="새 날짜" value={date} onChange={(e) => setDate(e.target.value)} />
-          <input type="time" aria-label="새 시간" step={1800} value={time} onChange={(e) => setTime(e.target.value)} />
-          <button type="button" className="btn primary" onClick={() => run(() => booking.update(r.id, { date, time, status: 'confirmed' }))}>바꾸고 확정</button>
-        </div>
-      )}
+      {edit === r.id && panel(r)}
     </article>
   )
 
@@ -202,11 +325,11 @@ export default function Reservations() {
 
   const addForm = adding && (
         <form className="adm-card" onSubmit={add} ref={formRef}>
-          <p><b>전화·방문 예약 추가</b></p>
+          <p className="adm-form-title">전화 예약 또는 방문 예약한 분 직접 넣기</p>
           <input required placeholder="이름" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <input inputMode="tel" placeholder="전화번호 (선택)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <input type="date" required aria-label="날짜" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
-          <input type="time" required aria-label="시간" step={1800} value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
+          <input type="time" required aria-label="시간" step={900} value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
           <fieldset className="adm-services">
             <legend>진료 항목 (선택, 여러 개 가능)</legend>
             {clinic.services.map((s) => {
@@ -216,6 +339,7 @@ export default function Reservations() {
             })}
           </fieldset>
           <button type="submit" className="btn primary">추가</button>
+          <button type="button" className="btn ghost" onClick={() => setAdding(false)}>닫기</button>
         </form>
       )
   // 신청이 있는 달로 옮겨 가서 그 예약을 펼칩니다
@@ -248,7 +372,7 @@ export default function Reservations() {
         <ul>
           {waiting.map((r) => (
             <li key={r.id}>
-              <button type="button" className="wait-go" onClick={() => jump(r)}><span>{prettyDate(r.date)} {prettyTime(r.time)}</span><b>{r.name}</b>{(r.replaces || r.service) && <small>{r.replaces ? '시간 변경 신청' : r.service}</small>}</button>
+              <button type="button" className="wait-go" onClick={() => jump(r)} {...drag(r)}><span>{prettyDate(r.date)} {prettyTime(r.time)}</span><b>{r.name}</b>{(r.offer || r.replaces || r.service) && <small>{r.offer ? '답변 대기' : r.replaces ? '시간 변경 신청' : r.service}</small>}</button>
               <button type="button" className="btn primary" aria-label={`${r.name}님 예약 확정`} onClick={() => run(() => booking.update(r.id, { status: 'confirmed' }))}>확정</button>
             </li>
           ))}
@@ -283,12 +407,12 @@ export default function Reservations() {
           const shown = rows.length <= lines ? rows.length : lines - 1
         return (
           <button key={d} type="button" className={`cal-day${d === day ? ' sel' : ''}${d === todayISO() ? ' today' : ''}${off !== undefined ? ' off' : ''}`}
-            aria-pressed={d === day} aria-label={`${prettyDate(d)}, 확정 ${ok}명, 확인 전 ${wait}명${off !== undefined ? ', 휴진' : ''}`} onClick={() => choose(d)}>
+            aria-pressed={d === day} aria-label={`${prettyDate(d)}, 확정 ${ok}명, 확인 전 ${wait}명${off !== undefined ? ', 휴진' : ''}`} onClick={() => choose(d)} {...dropOn(d)}>
             <b>{Number(d.slice(8))}</b>
             {ok > 0 && <em className="ok">{ok}<i>명</i></em>}
             {wait > 0 && <em className="wait">{wait}<i>대기</i></em>}
             {off !== undefined && rows.length === 0 && <small>휴</small>}
-            <span className="cal-names" aria-hidden="true">{rows.slice(0, shown).map((r) => <span key={r.id} className={r.status}>{r.time} {r.name}</span>)}{rows.length > shown && <span>{shown > 0 ? `외 ${rows.length - shown}명` : `${rows.length}명`}</span>}</span>
+            <span className="cal-names" aria-hidden="true">{rows.slice(0, shown).map((r) => <span key={r.id} className={r.status} {...drag(r)}>{r.time} {r.name}</span>)}{rows.length > shown && <span>{shown > 0 ? `외 ${rows.length - shown}명` : `${rows.length}명`}</span>}</span>
           </button>
         )
       })}
@@ -305,12 +429,18 @@ export default function Reservations() {
         {times.map((t) => {
           const rows = dayLive.filter((r) => r.time === t)
           return (
-            <li key={t} className={rows.length > clinic.capacityPerSlot ? 'busy' : ''}>
+            <li key={t} data-time={t} className={rows.length > 0 && inHour(day, t) >= clinic.busyPerHour ? 'busy' : ''}>
               <span className="slot-time">{t}</span>
               <span className="slot-names">
-                {rows.map((r) => <button key={r.id} type="button" className={`chip ${r.status}`} aria-pressed={picked === r.id} onClick={() => { setPicked(picked === r.id ? '' : r.id); setEdit('') }}>{r.name}{r.service && <small>{r.service}</small>}</button>)}
+                {rows.map((r) => <button key={r.id} type="button" className={`chip ${r.status}`} aria-pressed={picked === r.id} onClick={() => { setPicked(picked === r.id ? '' : r.id); setEdit('') }} {...drag(r)}>{r.name}{r.service && <small>{r.service}</small>}</button>)}
               </span>
               {day >= todayISO() && <button type="button" className="slot-add" aria-label={`${t}에 예약 추가`} onClick={() => addAt(day, t)}>＋</button>}
+              {dragging && day >= todayISO() && offReason(day) === undefined && (
+                // 끄는 동안: 이 줄 위에 정각·15분 놓는 칸
+                <div className="slot-drops">
+                  {(daySlots(day).includes(t) ? [t, fromMin(toMin(t) + 15)].filter((q) => q === t || !times.includes(q)) : [t]).map((q) => <span key={q} {...dropOn(day, q)}>{q}에 놓기</span>)}
+                </div>
+              )}
               {chosen && chosen.time === t && <div className="slot-card">{card(chosen)}</div>}
             </li>
           )
@@ -319,6 +449,7 @@ export default function Reservations() {
     </section>
   )
   const side = wide && view === 'cal'
+  const target = (all ?? []).find((x) => x.id === moving)
 
   return (
     <div className={wide ? 'res res-wide' : 'res'}>
@@ -328,6 +459,15 @@ export default function Reservations() {
         <button type="button" className="btn ghost" onClick={() => { if (!adding) setForm({ ...form, date: day }); setAdding(!adding) }}>{adding ? '닫기' : '＋ 직접 추가'}</button>
       </div>
       {err && <Msg kind="error">{err}</Msg>}
+      {target && (
+        <div className="adm-modal" role="dialog" aria-modal="true" aria-label="예약 시간 옮기기">
+          <div className="adm-card">
+            <p><b>{target.name}님 시간 옮기기</b><br />지금: {prettyDate(target.date)} {prettyTime(target.time)}</p>
+            {panel(target)}
+            <button type="button" className="btn ghost" onClick={() => setMoving('')}>닫기 (바꾸지 않음)</button>
+          </div>
+        </div>
+      )}
       {alim && <Msg kind={ALIM[alim.result].kind}><b>{alim.name}님</b> · {ALIM[alim.result].text}</Msg>}
       {!side && addForm}
       {!all ? <p className="muted">불러오는 중…</p> : side ? (
@@ -335,7 +475,7 @@ export default function Reservations() {
           {calendar}
           <div className="cal-side">
             {waitingRows}
-            <div className="side-scroll">
+            <div className="side-scroll" onDragOver={edgeScroll}>
               {addForm}
               {detail}
             </div>

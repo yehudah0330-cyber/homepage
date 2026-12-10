@@ -1,4 +1,10 @@
 export type NextCare = { label: string; endDate: string } // 예: 한약 복용 종료일
+export type OfferReason = 'full' | 'taken' // 꽉 참 / 먼저 예약한 분이 있음
+export const OFFER_REASON: Record<OfferReason, string> = {
+  full: '예약이 이미 꽉 찼습니다',
+  taken: '먼저 예약하신 분이 계십니다'
+}
+export type Offer = { date: string; times: string[]; at: string; reason?: OfferReason }
 export type Reservation = {
   id: string
   name: string
@@ -8,6 +14,7 @@ export type Reservation = {
   status: 'pending' | 'confirmed' | 'cancelled' // pending: 신청 접수, 확인 전
   service?: string
   replaces?: string // 변경 신청이면 바꾸려는 예약의 번호
+  offer?: Offer // 병원이 제안하고 환자의 답을 기다리는 시간
   createdAt: string
   nextCare?: NextCare
 }

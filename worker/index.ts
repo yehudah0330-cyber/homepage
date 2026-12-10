@@ -6,10 +6,11 @@
  * - 환자 예약은 BOOKING_OPEN 이 "on" 일 때만 받습니다. 닫혀 있을 때는 로그인한 직원만 시험할 수 있습니다.
  */
 import { clinic } from '../src/config/clinic'
+import { OFFER_REASON, type Offer } from '../src/data/types'
 import { daySlots } from '../src/lib/schedule'
 import { pageRequest, redirect } from './pages'
 import { sendAlimtalk, type AlimEnv } from './alimtalk'
-import { prettyDate, prettyTime } from '../src/lib/date'
+import { prettyDate, prettyTime, toMin } from '../src/lib/date'
 import { login, logoutAll, logoutCookie, passwordReady, sessionRole, type Role } from './auth'
 
 // ── 최소 타입 (외부 타입 패키지 없이 사용) ──
@@ -60,6 +61,8 @@ function ensureSchema(db: D1) {
     .then(() => db.prepare('ALTER TABLE reservations ADD COLUMN service TEXT').run().catch(() => undefined))
     // 변경 신청이 어느 예약을 바꾸는 것인지 적는 칸
     .then(() => db.prepare('ALTER TABLE reservations ADD COLUMN replaces TEXT').run().catch(() => undefined))
+    // 병원이 제안한 시간 (JSON)
+    .then(() => db.prepare('ALTER TABLE reservations ADD COLUMN offer TEXT').run().catch(() => undefined))
     .then(() => undefined)
   return ready
 }
@@ -111,11 +114,18 @@ async function limited(db: D1, req: Request, kind: 'write' | 'lookup' = 'write')
 }
 
 // ── 변환 ──
-type ResRow = { id: string; name: string; phone: string; date: string; time: string; status: string; created_at: string; care_label: string | null; care_end: string | null; service?: string | null; replaces?: string | null }
+type ResRow = { id: string; name: string; phone: string; date: string; time: string; status: string; created_at: string; care_label: string | null; care_end: string | null; service?: string | null; replaces?: string | null; offer?: string | null }
+const offerOf = (r: ResRow): Offer | undefined => {
+  if (!r.offer || r.status === 'cancelled') return undefined
+  const o = JSON.parse(r.offer) as Offer
+  const times = o.times.filter((t) => startsAt({ date: o.date, time: t }) > Date.now())
+  return times.length ? { ...o, times } : undefined
+}
 const toRes = (r: ResRow) => ({
   id: r.id, name: r.name, phone: r.phone, date: r.date, time: r.time, status: r.status, createdAt: r.created_at,
   ...(r.service ? { service: r.service } : {}),
   ...(r.replaces ? { replaces: r.replaces } : {}),
+  ...(offerOf(r) ? { offer: offerOf(r) } : {}),
   ...(r.care_label && r.care_end ? { nextCare: { label: r.care_label, endDate: r.care_end } } : {})
 })
 const uid = () => crypto.randomUUID().replace(/-/g, '').slice(0, 16)
@@ -137,9 +147,9 @@ async function slotError(db: D1, date: string, time: string, ignoreId?: string):
   if (date < today || date > addDaysISO(today, clinic.bookingDays)) return '예약할 수 없는 날짜예요.'
   if ((await db.prepare('SELECT 1 AS x FROM closed_days WHERE date=?').bind(date).first()) ) return '그날은 쉬는 날이에요.'
   if (!daySlots(date).includes(time)) return '예약할 수 없는 시간이에요.'
-  // 신청은 정원(clinic.capacityPerSlot)을 넘어도 받고 관리자 화면에 "몰림"으로 보여 줍니다. 장난 신청을 막는 상한만 둡니다.
-  const r = await db.prepare("SELECT COUNT(*) AS n FROM reservations WHERE status<>'cancelled' AND date=? AND time=? AND id<>?").bind(date, time, ignoreId ?? '').first<{ n: number }>()
-  if ((r?.n ?? 0) >= clinic.capacityPerSlot * 4) return '그 시간은 마감됐어요. 다른 시간을 골라 주세요.'
+  // 한 시간(예: 4시~4시 59분)에 clinic.maxPerHour 명까지 받습니다. 몰리면 병원이 다른 시간을 제안합니다.
+  const r = await db.prepare("SELECT COUNT(*) AS n FROM reservations WHERE status<>'cancelled' AND date=? AND substr(time,1,2)=? AND id<>?").bind(date, time.slice(0, 2), ignoreId ?? '').first<{ n: number }>()
+  if ((r?.n ?? 0) >= clinic.maxPerHour) return '그 시간은 마감됐어요. 다른 시간을 골라 주세요.'
   return null
 }
 
@@ -253,9 +263,12 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
     if (!isISO(date)) return fail('날짜가 올바르지 않아요.')
     if (await db.prepare('SELECT 1 AS x FROM closed_days WHERE date=?').bind(date).first()) return json({})
     const rows = (await db.prepare("SELECT time, COUNT(*) AS n FROM reservations WHERE status='confirmed' AND date=? GROUP BY time").bind(date).all<{ time: string; n: number }>()).results
-    const cnt = new Map(rows.map((r) => [r.time, r.n]))
     const out: Record<string, number> = {}
-    for (const t of daySlots(date)) out[t] = Math.max(0, clinic.capacityPerSlot - (cnt.get(t) ?? 0))
+    // 15분에 확정한 예약은 앞 30분 칸에 함께 셉니다
+    for (const t of daySlots(date)) {
+      const n = rows.filter((r) => toMin(r.time) >= toMin(t) && toMin(r.time) < toMin(t) + clinic.slotMinutes).reduce((sum, r) => sum + r.n, 0)
+      out[t] = Math.max(0, clinic.capacityPerSlot - n)
+    }
     return json(out)
   }
   if (a === 'reservations' && !b && m === 'POST') {
@@ -293,7 +306,8 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
     return json({
       id: r.id, name: maskName(r.name), date: r.date, time: r.time, status: r.status, service: r.service ?? undefined,
       past: startsAt(r) < Date.now(), canChange: r.status !== 'cancelled' && canChange(r),
-      next: next ? { date: next.date, time: next.time } : undefined
+      next: next ? { date: next.date, time: next.time } : undefined,
+      offer: offerOf(r) ? { ...offerOf(r)!, id: r.id } : next && offerOf(next) ? { ...offerOf(next)!, id: next.id } : undefined
     })
   }
   // 환자의 시간 변경 신청. 확정된 예약은 병원이 새 시간을 확정할 때까지 그대로 둡니다
@@ -310,6 +324,8 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
     if (err) return fail(err, 409)
     const dup = await db.prepare("SELECT 1 AS x FROM reservations WHERE phone=? AND date=? AND time=? AND status<>'cancelled' AND id<>? AND id<>?").bind(r.phone, body.date, body.time, r.id, old?.id ?? '').first()
     if (dup && r.phone) return fail('이미 같은 시간에 예약이 있어요.', 409)
+    // 환자가 다른 시간을 직접 고르면 병원의 제안은 지웁니다
+    await db.prepare('UPDATE reservations SET offer=NULL WHERE id=? OR replaces=?').bind(r.id, r.id).run()
     if (r.status === 'pending') await db.prepare('UPDATE reservations SET date=?, time=? WHERE id=?').bind(body.date, body.time, r.id).run()
     else if (old) await db.prepare('UPDATE reservations SET date=?, time=? WHERE id=?').bind(body.date, body.time, old.id).run()
     else {
@@ -318,6 +334,18 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
     }
     tell('🔁 예약 시간 변경 신청', body.date, body.time)
     return json({ ok: true, kept: r.status === 'confirmed' })
+  }
+  // 병원이 제안한 시간을 환자가 누르면 바로 확정합니다 (병원이 확인하고 보낸 시간)
+  if (a === 'reservations' && b && c === 'accept' && m === 'POST') {
+    const body = await readJson<{ time?: string }>(req)
+    const r = await db.prepare('SELECT * FROM reservations WHERE id=?').bind(b).first<ResRow>()
+    const offer = r ? offerOf(r) : undefined
+    if (!r || !offer || !isTime(body?.time) || !offer.times.includes(body.time)) return fail(`이미 지난 안내입니다. ${clinic.phone}로 전화해 주세요.`, 409)
+    await db.prepare("UPDATE reservations SET date=?, time=?, status='confirmed', offer=NULL WHERE id=?").bind(offer.date, body.time, r.id).run()
+    if (r.replaces) await db.prepare("UPDATE reservations SET status='cancelled' WHERE id=?").bind(r.replaces).run()
+    tell('✅ 환자가 제안 시간을 선택해 확정됐습니다', offer.date, body.time)
+    await sendAlimtalk(env, 'confirm', { ...r, date: offer.date, time: body.time })
+    return json({ ok: true })
   }
   if (a === 'reservations' && b && c === 'cancel' && m === 'POST') {
     const r = await db.prepare('SELECT * FROM reservations WHERE id=?').bind(b).first<ResRow>()
@@ -389,6 +417,23 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
         .bind(uid(), name, normPhone(body.phone).slice(0, 11), body.date, body.time, 'confirmed', new Date().toISOString(), serviceName(body.service)).run()
       return json({ ok: true })
     }
+    // 다른 시간 제안 (확정은 환자가 누를 때). times 가 비면 제안 취소
+    if (x === 'reservations' && y && z === 'offer' && m === 'POST') {
+      const body = await readJson<{ date?: string; times?: unknown; reason?: string }>(req)
+      const r = await db.prepare('SELECT * FROM reservations WHERE id=?').bind(y).first<ResRow>()
+      if (!r || r.status === 'cancelled') return fail('예약을 찾을 수 없어요.', 404)
+      const times = Array.isArray(body?.times) ? body.times.filter(isTime).sort().slice(0, 2) : []
+      if (!times.length) {
+        await db.prepare('UPDATE reservations SET offer=NULL WHERE id=?').bind(y).run()
+        return json(toRes({ ...r, offer: null }))
+      }
+      if (!isISO(body?.date) || times.some((t) => startsAt({ date: body.date!, time: t }) < Date.now())) return fail('지난 시간은 보낼 수 없어요.')
+      const reason = body.reason === 'taken' ? 'taken' : 'full'
+      const offer = JSON.stringify({ date: body.date, times, reason, at: new Date().toISOString() })
+      await db.prepare('UPDATE reservations SET offer=? WHERE id=?').bind(offer, y).run()
+      const alimtalk = await sendAlimtalk(env, 'offer', r, { '#{사유}': OFFER_REASON[reason], '#{제안}': `${prettyDate(body.date)} ${times.map(prettyTime).join(' 또는 ')}` })
+      return json({ ...toRes({ ...r, offer }), alimtalk })
+    }
     // 확정, 취소, 시간 변경
     if (x === 'reservations' && y && !z && m === 'PATCH') {
       const body = await readJson<{ status?: string; date?: string; time?: string }>(req)
@@ -397,11 +442,11 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
       const status = ['pending', 'confirmed', 'cancelled'].includes(body?.status ?? '') ? body!.status! : r.status
       const date = isISO(body?.date) ? body.date : r.date
       const time = isTime(body?.time) ? body.time : r.time
-      await db.prepare('UPDATE reservations SET status=?, date=?, time=? WHERE id=?').bind(status, date, time, y).run()
+      await db.prepare('UPDATE reservations SET status=?, date=?, time=?, offer=NULL WHERE id=?').bind(status, date, time, y).run()
       // 변경 신청을 확정하면 기존 예약은 취소됩니다
       if (status === 'confirmed' && r.replaces) await db.prepare("UPDATE reservations SET status='cancelled' WHERE id=?").bind(r.replaces).run()
       // 환자에게 알림톡: 새로 확정(시간을 바꿔 확정 포함)하거나 취소했을 때. 지난 예약과 변경 신청 거절은 보내지 않습니다
-      const next = { ...r, status, date, time }
+      const next = { ...r, status, date, time, offer: null }
       const moved = date !== r.date || time !== r.time
       const kind = status === 'confirmed' && (r.status !== 'confirmed' || moved) ? 'confirm'
         : status === 'cancelled' && r.status !== 'cancelled' && !(r.replaces && r.status === 'pending') ? 'cancel'

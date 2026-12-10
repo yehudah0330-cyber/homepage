@@ -1,5 +1,5 @@
 // 예약과 관리자 로그인: 항상 우리 서버(worker)와 통신합니다.
-import type { Reservation } from './types'
+import type { Offer, OfferReason, Reservation } from './types'
 
 async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) })
@@ -14,11 +14,14 @@ export type Input = { name: string; phone: string; date: string; time: string; s
 export type OneReservation = {
   id: string; name: string; date: string; time: string; status: Reservation['status']; service?: string
   past: boolean; canChange: boolean; next?: { date: string; time: string }
+  offer?: Offer & { id: string } // id: 제안이 걸린 예약 번호
 }
 
 export const booking = {
   one: (id: string) => call<OneReservation>(`/api/reservations/${encodeURIComponent(id)}`),
   change: (id: string, date: string, time: string) => call<{ ok: true; kept: boolean }>(`/api/reservations/${encodeURIComponent(id)}/change`, 'POST', { date, time }),
+  accept: (id: string, time: string) => call<{ ok: true }>(`/api/reservations/${encodeURIComponent(id)}/accept`, 'POST', { time }),
+  offer: (id: string, date: string, times: string[], reason?: OfferReason) => call<Reservation & { alimtalk?: 'sent' | 'failed' | 'nophone' | 'notemplate' }>(`/api/admin/reservations/${id}/offer`, 'POST', { date, times, reason }),
   status: () => call<{ open: boolean; preview: boolean }>('/api/booking-status'),
   availability: (date: string) => call<Record<string, number>>(`/api/availability?date=${date}`),
   request: (input: Input) => call<Reservation>('/api/reservations', 'POST', input),
