@@ -112,7 +112,6 @@ export function HoursPage() {
           {upcoming.length === 0 ? <p>앞으로 예정된 휴진일이 없습니다.</p> : (
             <ul>{upcoming.map(([k, why]) => <li key={k}>{Number(k.slice(5, 7))}월 {Number(k.slice(8))}일 {why && `· ${why}`}</li>)}</ul>
           )}
-          <p className="muted">진료 시간 중 점심시간에는 진료하지 않습니다.</p>
           <p className="muted"><HolidayNote note={clinic.holidayNote} bold={clinic.holidayBold} /></p>
         </div>
       </div>

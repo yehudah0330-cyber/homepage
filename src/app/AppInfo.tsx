@@ -41,7 +41,7 @@ export default function AppInfo() {
             })}
           </tbody>
         </table>
-        <p>점심시간 {clinic.hours[1]?.lunchStart}~{clinic.hours[1]?.lunchEnd} (토요일은 점심시간 없음)</p>
+        <p>점심시간 {clinic.hours[1]?.lunchStart}~{clinic.hours[1]?.lunchEnd}<br />(토요일은 점심시간 없음)</p>
         <p><HolidayNote note={clinic.holidayNote} bold={clinic.holidayBold} /></p>
         {upcoming.length > 0 && (
           <>
