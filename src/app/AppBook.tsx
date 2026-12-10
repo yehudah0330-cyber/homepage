@@ -66,11 +66,11 @@ export default function AppBook() {
   const days = useMemo(() => Array.from({ length: clinic.bookingDays }, (_, i) => toISO(addDays(new Date(), i))), [])
   const slots = date ? slotsOf(date) : []
   const picked = clinic.services.filter((s) => cares.includes(s.id)).map((s) => s.title).join(', ')
-  const ready = picked && date && time && slots.includes(time)
-  const message = ready ? `[${clinic.name} 예약 요청]\n날짜: ${prettyDate(date)}\n시간: ${prettyTime(time)}\n진료: ${picked}\n성함: ` : ''
+  const ready = !!(date && time && slots.includes(time)) // 진료 선택은 하지 않아도 예약 가능
+  const message = ready ? `[${clinic.name} 예약 요청]\n날짜: ${prettyDate(date)}\n시간: ${prettyTime(time)}\n진료: ${picked || '(선택 안 함)'}\n성함: ` : ''
   const reset = () => { setCopied(false); setErr(''); setDone(null) }
   // 지금 눌러야 할 단계 (신청이 끝났으면 표시하지 않음)
-  const step = done ? 0 : !picked ? 1 : !date ? 2 : !ready ? 3 : 4
+  const step = done ? 0 : !date ? 1 : !ready ? 2 : 3
   const head = (n: number, text: string) => (
     <h2 className={`ap-label ap-step${step === n ? ' now' : ''}${step > n ? ' ok' : ''}`}>
       <i>{step > n ? '✓' : n}</i><span>{text}</span>
@@ -125,25 +125,14 @@ export default function AppBook() {
       <div className="ap-guide">
         <p>아래 순서대로 눌러 주세요</p>
         <ol>
-          <li><i>1</i>진료 종류 누르기</li>
-          <li><i>2</i>날짜 누르기</li>
-          <li><i>3</i>시간 누르기</li>
+          <li><i>1</i>날짜 누르기</li>
+          <li><i>2</i>시간 누르기</li>
+          <li><i>3</i>원하시는 진료 누르기</li>
           <li><i>4</i>{online ? '이름·전화번호 넣고 예약 신청' : '카카오톡이나 전화로 신청'}</li>
         </ol>
       </div>
 
-      {head(1, '진료 종류를 누르세요')}
-      {step === 1 && date
-        ? <p className="ap-first" role="alert">진료 종류를 먼저 눌러 주세요.</p>
-        : <p className="ap-how-to">아래 진료 중 원하시는 진료를 눌러 주세요.</p>}
-      <div className="ap-chips multi">
-        {clinic.services.map((s) => (
-          <button key={s.id} type="button" aria-pressed={cares.includes(s.id)} onClick={() => { setCares((c) => (c.includes(s.id) ? c.filter((x) => x !== s.id) : [...c, s.id])); reset() }}>{s.title}</button>
-        ))}
-      </div>
-      <p className="ap-multi">2개 이상 선택도 가능합니다.</p>
-
-      {head(2, '날짜를 누르세요')}
+      {head(1, '날짜를 누르세요')}
       <div className="ap-days">
         {days.map((d, i) => {
           const dt = fromISO(d)
@@ -158,7 +147,7 @@ export default function AppBook() {
         })}
       </div>
 
-      {head(3, '시간을 누르세요')}
+      {head(2, '시간을 누르세요')}
       <p className="ap-how-to">{date ? '원하시는 시간을 누르세요.' : '날짜를 먼저 눌러 주세요.'}</p>
       {date && (
         <div className="ap-slots">
@@ -169,6 +158,16 @@ export default function AppBook() {
           ))}
         </div>
       )}
+
+      {head(3, '원하시는 진료를 누르세요')}
+      <p className="ap-how-to">아래 진료 중 원하시는 진료를 눌러 주세요.</p>
+      <div className="ap-chips multi">
+        {clinic.services.map((s) => (
+          <button key={s.id} type="button" aria-pressed={cares.includes(s.id)} onClick={() => { setCares((c) => (c.includes(s.id) ? c.filter((x) => x !== s.id) : [...c, s.id])); reset() }}>{s.title}</button>
+        ))}
+      </div>
+      <p className="ap-multi">2개 이상 선택도 가능합니다.</p>
+
 
       <section className="ap-summary" aria-live="polite">
         {done && (
@@ -183,7 +182,7 @@ export default function AppBook() {
         )}
         {ready ? (
           <>
-            <p className="ap-sum-when">{prettyDate(date)}<br />{prettyTime(time)} · {picked}</p>
+            <p className="ap-sum-when">{prettyDate(date)}<br />{prettyTime(time)}{picked ? ` · ${picked}` : ""}</p>
             {online ? (
               <>
                 {avail[time] === 0 && <p>예약이 많은 시간입니다. 병원에서 다른 시간을 안내드릴 수 있습니다.</p>}

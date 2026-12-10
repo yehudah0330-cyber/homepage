@@ -16,6 +16,41 @@ const proposal = (r: Reservation, date: string, times: string[], reason: OfferRe
   '', '아래에서 원하시는 시간을 골라 주세요.', '다른 날이나 시간도 고를 수 있습니다.',
   `${location.origin}/r/${r.id}`, `문의: ${clinic.phone}`
 ].join('\n')
+// 큰 글씨 달력 (크롬 기본 달력이 작아서 직접 만듦)
+function DatePick({ value, onChange }: { value: string; onChange: (iso: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [ym, setYm] = useState(() => { const d = fromISO(value || todayISO()); return { y: d.getFullYear(), m: d.getMonth() } })
+  const first = new Date(ym.y, ym.m, 1)
+  const days = new Date(ym.y, ym.m + 1, 0).getDate()
+  const cells: (number | null)[] = [...Array(first.getDay()).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)]
+  const move = (n: number) => { const d = new Date(ym.y, ym.m + n, 1); setYm({ y: d.getFullYear(), m: d.getMonth() }) }
+  return (
+    <div className="adm-datepick">
+      <button type="button" className="adm-datebtn" aria-expanded={open} onClick={() => { if (!open) { const d = fromISO(value || todayISO()); setYm({ y: d.getFullYear(), m: d.getMonth() }) } setOpen(!open) }}>
+        <span>{prettyDate(value)}</span><span aria-hidden="true">📅</span>
+      </button>
+      {open && (
+        <div className="adm-dp-pop" role="dialog" aria-label="날짜 고르기">
+          <div className="adm-dp-head">
+            <button type="button" aria-label="이전 달" onClick={() => move(-1)}>‹</button>
+            <b>{ym.y}년 {ym.m + 1}월</b>
+            <button type="button" aria-label="다음 달" onClick={() => move(1)}>›</button>
+          </div>
+          <div className="adm-dp-grid">
+            {DAY_NAMES.map((n) => <span key={n} className="adm-dp-dow">{n}</span>)}
+            {cells.map((d, i) => {
+              if (!d) return <span key={i} />
+              const iso = toISO(new Date(ym.y, ym.m, d))
+              const closed = !clinic.hours[new Date(ym.y, ym.m, d).getDay()]
+              return <button key={i} type="button" className={closed ? 'closed' : ''} aria-pressed={iso === value} onClick={() => { onChange(iso); setOpen(false) }}>{d}</button>
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // 15분 간격 시각 (점심시간 제외)
 function quarterSlots(iso: string) {
   const h = clinic.hours[fromISO(iso || todayISO()).getDay()]
@@ -113,6 +148,8 @@ export default function Reservations() {
       window.removeEventListener('focus', back)
     }
   }, [load])
+  // 직접 넣는 중에는 달력에서 누른 날짜가 그대로 입력됩니다
+  useEffect(() => { if (adding) setForm((f) => (f.date === day ? f : { ...f, date: day })) }, [adding, day])
   useEffect(() => { if (adding) formRef.current?.scrollIntoView({ block: 'nearest' }) }, [adding, form.date, form.time])
 
   const run = async (job: () => Promise<unknown>) => {
@@ -294,6 +331,7 @@ export default function Reservations() {
 
   const add = (e: FormEvent) => {
     e.preventDefault()
+    if (!quarterSlots(form.date).includes(form.time)) { window.alert('시간 버튼을 눌러 시간을 골라 주세요.'); return }
     run(async () => {
       await booking.add({ ...form, phone: normPhone(form.phone) })
       setForm({ ...form, name: '', phone: '' })
@@ -328,8 +366,16 @@ export default function Reservations() {
           <p className="adm-form-title">전화 예약 또는 방문 예약한 분 직접 넣기</p>
           <input required placeholder="이름" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <input inputMode="tel" placeholder="전화번호 (선택)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-          <input type="date" required aria-label="날짜" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
-          <input type="time" required aria-label="시간" step={900} value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
+          <p className="adm-time-label">날짜 (누르면 큰 달력이 나옵니다)</p>
+          <DatePick value={form.date} onChange={(d) => { setForm({ ...form, date: d }); setDay(d) }} />
+          <p className="adm-time-label">시간 (누르면 바뀝니다)</p>
+          <div className="adm-quarters" role="group" aria-label="시간">
+            {quarterSlots(form.date).length === 0 && <small>이 날은 진료하지 않는 날입니다.</small>}
+            {quarterSlots(form.date).map((t) => {
+              const n = live(form.date).filter((x) => x.time === t).length
+              return <button key={t} type="button" className={inHour(form.date, t) >= clinic.busyPerHour ? 'busy' : ''} aria-pressed={form.time === t} onClick={() => setForm({ ...form, time: t })}>{t}<small>{n ? `${n}명` : '빔'}</small></button>
+            })}
+          </div>
           <fieldset className="adm-services">
             <legend>진료 항목 (선택, 여러 개 가능)</legend>
             {clinic.services.map((s) => {
