@@ -161,10 +161,11 @@ export default function AppBook() {
             const dt = fromISO(d)
             const inRange = d >= days[0] && d <= days[days.length - 1]
             const off = !inRange || slotsOf(d).length === 0
+            const rest = closed[d] !== undefined || clinic.closedHolidays[d] !== undefined || !clinic.hours[dt.getDay()]
             return (
-              <button key={d} type="button" disabled={off} aria-pressed={date === d} aria-label={`${prettyDate(d)}${off ? (inRange ? ' 마감' : ' 예약 불가') : ''}`} className={dt.getDay() === 0 ? 'sun' : ''} onClick={() => { setDate(d); setTime(''); reset() }}>
+              <button key={d} type="button" disabled={off} aria-pressed={date === d} aria-label={`${prettyDate(d)}${off ? (inRange ? (rest ? ' 휴진' : ' 마감') : ' 예약 불가') : ''}`} className={dt.getDay() === 0 ? 'sun' : ''} onClick={() => { setDate(d); setTime(''); reset() }}>
                 <b>{dt.getDate() === 1 ? `${dt.getMonth() + 1}/1` : dt.getDate()}</b>
-                <small>{d === days[0] ? '오늘' : inRange && off ? '마감' : ''}</small>
+                <small>{d === days[0] ? '오늘' : !inRange ? '' : rest ? '휴진' : off ? '마감' : clinic.openHolidays[d] ? '진료' : ''}</small>
               </button>
             )
           })}
