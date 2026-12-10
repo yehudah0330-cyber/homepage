@@ -64,6 +64,18 @@ export default function AppBook() {
     return daySlots(iso).filter((t) => toMin(t) > min)
   }
   const days = useMemo(() => Array.from({ length: clinic.bookingDays }, (_, i) => toISO(addDays(new Date(), i))), [])
+  // 달력: 오늘이 든 주의 일요일부터, 마지막 예약 가능일이 든 주의 토요일까지
+  const calDays = useMemo(() => {
+    const first = fromISO(days[0]); first.setDate(first.getDate() - first.getDay())
+    const last = fromISO(days[days.length - 1]); last.setDate(last.getDate() + (6 - last.getDay()))
+    const out: string[] = []
+    for (const d = new Date(first); d <= last; d.setDate(d.getDate() + 1)) out.push(toISO(d))
+    return out
+  }, [days])
+  const calTitle = (() => {
+    const a = fromISO(days[0]); const b = fromISO(days[days.length - 1])
+    return a.getMonth() === b.getMonth() ? `${a.getFullYear()}년 ${a.getMonth() + 1}월` : `${a.getFullYear()}년 ${a.getMonth() + 1}월 ~ ${b.getMonth() + 1}월`
+  })()
   const slots = date ? slotsOf(date) : []
   const picked = clinic.services.filter((s) => cares.includes(s.id)).map((s) => s.title).join(', ')
   const ready = !!(date && time && slots.includes(time)) // 진료 선택은 하지 않아도 예약 가능
@@ -133,18 +145,23 @@ export default function AppBook() {
       </div>
 
       {head(1, '날짜를 누르세요')}
-      <div className="ap-days">
-        {days.map((d, i) => {
-          const dt = fromISO(d)
-          const off = slotsOf(d).length === 0
-          return (
-            <button key={d} type="button" disabled={off} aria-pressed={date === d} onClick={() => { setDate(d); setTime(''); reset() }}>
-              <small>{i === 0 ? '오늘' : DAY_NAMES[dt.getDay()]}</small>
-              <b>{dt.getDate()}</b>
-              <small>{off ? '마감' : `${dt.getMonth() + 1}월`}</small>
-            </button>
-          )
-        })}
+      <div className="ap-cal" role="group" aria-label="날짜">
+        <p className="ap-cal-title">{calTitle}</p>
+        <div className="ap-cal-grid">
+          {DAY_NAMES.map((n, k) => <span key={n} className={`ap-cal-dow${k === 0 ? ' sun' : ''}`}>{n}</span>)}
+          {calDays.map((d) => {
+            const dt = fromISO(d)
+            const inRange = d >= days[0] && d <= days[days.length - 1]
+            const off = !inRange || slotsOf(d).length === 0
+            return (
+              <button key={d} type="button" disabled={off} aria-pressed={date === d} aria-label={`${prettyDate(d)}${off ? (inRange ? ' 마감' : ' 예약 불가') : ''}`} className={dt.getDay() === 0 ? 'sun' : ''} onClick={() => { setDate(d); setTime(''); reset() }}>
+                <b>{dt.getDate() === 1 ? `${dt.getMonth() + 1}/1` : dt.getDate()}</b>
+                <small>{d === days[0] ? '오늘' : inRange && off ? '마감' : ''}</small>
+              </button>
+            )
+          })}
+        </div>
+        <p className="ap-cal-note">오늘부터 {clinic.bookingDays}일 동안 예약할 수 있습니다. 흐린 날짜는 누를 수 없습니다.</p>
       </div>
 
       {head(2, '시간을 누르세요')}

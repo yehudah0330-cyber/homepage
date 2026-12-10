@@ -244,3 +244,15 @@
 /* 예약 링크 화면: 확정은 녹색, 취소는 붉은색 */
 .ap .ap-state.confirmed { color: #1b7a3d; }
 .ap .ap-state.cancelled { color: #c0281c; }
+
+/* 날짜 달력 */
+.ap-cal-title { margin: 0 0 .4rem; font-size: 1.1rem; font-weight: 800; color: var(--indigo); }
+.ap-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; }
+.ap-cal-dow { text-align: center; font-size: .85rem; font-weight: 800; color: var(--text); padding: .1rem 0; }
+.ap-cal-dow.sun, .ap-cal-grid button.sun { color: #b23a2a; }
+.ap-cal-grid button { display: grid; align-content: center; justify-items: center; min-height: 3.6rem; padding: .2rem 0; border: 1px solid var(--line); border-radius: .8rem; background: var(--card); line-height: 1.25; min-width: 0; }
+.ap-cal-grid button b { font-size: 1.25rem; white-space: nowrap; }
+.ap-cal-grid button small { font-size: .7rem; min-height: .9rem; opacity: .8; }
+.ap-cal-grid button:disabled { background: transparent; border-color: transparent; opacity: .35; }
+.ap .ap-cal-grid button[aria-pressed='true'] { color: #fff; }
+.ap-cal-note { margin: .5rem 0 0; font-size: .85rem; color: var(--muted, #6b6b6b); }
