@@ -272,7 +272,7 @@
 /* ── 글씨체: 자리마다 다른 표정 ─────────────────────────
    큰 제목 = 고운바탕, 손글씨 = 나눔붓, 본문 = IBM Plex, 시각·숫자 = 함렡 */
 .site { --brush: 'Nanum Brush Script', 'Gowun Batang', cursive; --title: 'Gowun Batang', 'Noto Serif KR', 'Batang', serif; font-family: 'IBM Plex Sans KR', 'Malgun Gothic', sans-serif; }
-.site .cx-line { font-family: var(--brush); font-weight: 400; font-size: min(2.7rem, 11vw); line-height: 1.12; letter-spacing: .01em; }
+.site .cx-line { font-family: 'Hahmlet', 'Noto Serif KR', serif; font-weight: 600; font-size: min(2.2rem, 8.6vw); line-height: 1.3; letter-spacing: -.01em; }
 .site .cx-head h2, .site .cx-panel h2, .site .banner h1, .site .sec-title { font-family: var(--title); font-weight: 700; letter-spacing: -.02em; }
 .site .cx-flow li b { font-family: var(--brush); font-weight: 400; font-size: 2.2rem; line-height: 1.1; }
 .site .cx-post h3 { font-family: var(--title); }

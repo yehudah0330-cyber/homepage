@@ -27,6 +27,13 @@ export default function AppHome() {
         <div className="ap-hero-in">
           <b className="ap-brand">{clinic.name}</b>
           {state && <Link to="/directions" className={`ap-today ${state.kind}`} aria-live="polite"><span className="dot" aria-hidden="true" />{state.text}</Link>}
+          <p className="ap-hours-mini">
+            월·수·금 {clinic.hours[1]?.open}~{clinic.hours[1]?.close}
+            <br />화·목 {clinic.hours[2]?.open}~{clinic.hours[2]?.close}
+            <br />토 {clinic.hours[6]?.open}~{clinic.hours[6]?.close} (점심시간 없음)
+            <br />점심시간 {clinic.hours[1]?.lunchStart}~{clinic.hours[1]?.lunchEnd}
+            <br />일요일 휴진
+          </p>
           <p className="ap-line">충분히 듣고,<br />필요한 치료만 합니다.</p>
           <div className="ap-hero-btns">
             <Link className="ap-btn gold" to="/reserve"><Icon name="calendar" />진료 예약</Link>
