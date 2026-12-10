@@ -145,8 +145,8 @@ export default function AppBook() {
       </div>
       <p className="ap-hours-line">
         <b>진료시간</b>{' '}
-        월·수·금 {clinic.hours[1]?.open}~{clinic.hours[1]?.close} · 화·목 {clinic.hours[2]?.open}~{clinic.hours[2]?.close} · 토 {clinic.hours[6]?.open}~{clinic.hours[6]?.close}
-        <br />점심시간 {clinic.hours[1]?.lunchStart}~{clinic.hours[1]?.lunchEnd} (토요일은 없음) · 일요일 휴진
+        월·수·금 {clinic.hours[1]?.open}~{clinic.hours[1]?.close} · 화·목 {clinic.hours[2]?.open}~{clinic.hours[2]?.close} · 토 {clinic.hours[6]?.open}~{clinic.hours[6]?.close} (점심시간 없음)
+        <br />점심시간 {clinic.hours[1]?.lunchStart}~{clinic.hours[1]?.lunchEnd} · 일요일 휴진
       </p>
 
       {head(1, '날짜를 누르세요')}
