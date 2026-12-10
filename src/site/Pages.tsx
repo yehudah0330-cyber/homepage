@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { Photo } from '../components/ui'
+import { HolidayNote, Photo } from '../components/ui'
 import { clinic } from '../config/clinic'
 import { api } from '../data/api'
 import type { Column } from '../data/types'
@@ -113,7 +113,7 @@ export function HoursPage() {
             <ul>{upcoming.map(([k, why]) => <li key={k}>{Number(k.slice(5, 7))}월 {Number(k.slice(8))}일 {why && `· ${why}`}</li>)}</ul>
           )}
           <p className="muted">진료 시간 중 점심시간에는 진료하지 않습니다.</p>
-          <p className="muted">{clinic.holidayNote}</p>
+          <p className="muted"><HolidayNote note={clinic.holidayNote} bold={clinic.holidayBold} /></p>
         </div>
       </div>
       <Cta />

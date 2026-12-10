@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { Photo } from '../components/ui'
+import { HolidayNote, Photo } from '../components/ui'
 import { clinic } from '../config/clinic'
 import { faq } from '../config/faq'
 import { api } from '../data/api'
@@ -154,7 +154,7 @@ export default function SiteHome() {
         <div className="site-wrap">
           <div className="cx-head" data-reveal>
             <h2>진료시간</h2>
-            <p>{clinic.holidayNote}</p>
+            <p><HolidayNote note={clinic.holidayNote} bold={clinic.holidayBold} /></p>
           </div>
           <ul className="cx-week">
             {ORDER.map((d, i) => {

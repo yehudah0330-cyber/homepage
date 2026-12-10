@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Photo, TextSizeControl } from '../components/ui'
+import { HolidayNote, Photo, TextSizeControl } from '../components/ui'
 import { clinic } from '../config/clinic'
 import { DAY_NAMES, prettyDate, todayISO } from '../lib/date'
 import { Icon } from '../site/Icon'
@@ -42,7 +42,7 @@ export default function AppInfo() {
           </tbody>
         </table>
         <p>점심시간 {clinic.hours[1]?.lunchStart}~{clinic.hours[1]?.lunchEnd} (토요일은 점심시간 없음)</p>
-        <p>{clinic.holidayNote}</p>
+        <p><HolidayNote note={clinic.holidayNote} bold={clinic.holidayBold} /></p>
         {upcoming.length > 0 && (
           <>
             <h3>다가오는 휴진일</h3>

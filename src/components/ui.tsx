@@ -107,3 +107,8 @@ export function PrivacyText() {
 export function Msg({ kind, children }: { kind: 'error' | 'ok' | 'info'; children: ReactNode }) {
   return <div className={`msg ${kind}`} role={kind === 'error' ? 'alert' : 'status'}>{children}</div>
 }
+
+// 공휴일 안내: 앞부분(공휴일, 대체공휴일, 각종 선거일)을 굵게 보여 줍니다.
+export function HolidayNote({ note, bold }: { note: string; bold: string }) {
+  return note.startsWith(bold) ? <><b>{bold}</b>{note.slice(bold.length)}</> : <>{note}</>
+}
