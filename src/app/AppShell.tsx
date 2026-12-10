@@ -5,7 +5,7 @@ import { useInstall } from './install'
 import InstallSheet from './InstallSheet'
 
 const TABS = [
-  { to: '/app', label: '홈', icon: 'home' },
+  { to: '/', label: '홈페이지', icon: 'home' },
   { to: '/care', label: '진료', icon: 'leaf' },
   { to: '/reserve', label: '예약', icon: 'calendar' },
   { to: '/directions', label: '안내', icon: 'pin' }
