@@ -277,7 +277,7 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
     const name = str(body?.name, 30)
     const phone = normPhone(body?.phone)
     if (!name) return fail('이름을 입력해 주세요.')
-    if (/[,，、/&+ㆍ·\s]|그리고/.test(name)) return fail('한 번에 한 분만 예약할 수 있습니다. 함께 오시면 각각 따로 예약해 주세요.')
+    if (/[,，、/&+ㆍ·\s]|그리고/.test(name)) return fail('이름 칸에는 한 분만 적어 주세요. 함께 오시는 경우 한 분씩 따로 예약 부탁드립니다.')
     if (!validPhone(phone)) return fail('전화번호를 확인해 주세요.')
     if (!isISO(body?.date) || !isTime(body?.time)) return fail('날짜와 시간을 확인해 주세요.')
     const pending = await db.prepare("SELECT COUNT(*) AS n FROM reservations WHERE phone=? AND status<>'cancelled' AND date>=?").bind(phone, kstParts()).first<{ n: number }>()
