@@ -50,7 +50,7 @@ export default function InstallSheet() {
   const samsung = /SamsungBrowser/i.test(navigator.userAgent)
   const android = /Android/i.test(navigator.userAgent)
   // 안드로이드의 네이버·인스타 같은 앱 안 화면: 크롬으로 바로 넘겨 줍니다(크롬이 없으면 이 화면 그대로)
-  const waiting = state === 'manual' && android && wait
+  const waiting = state === 'manual' && android && !samsung && wait // 삼성 인터넷은 설치 신호가 오지 않아 기다리지 않습니다
   const toChrome = 'intent://bubuhani.com/app?install=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://bubuhani.com/app?install=1') + ';end'
 
   return (
@@ -98,10 +98,15 @@ export default function InstallSheet() {
         )}
 
         {state === 'manual' && !waiting && samsung && (
+          <>
+            <p>크롬이 있으면 아래 버튼을 누르세요. 설치 버튼이 바로 나옵니다.</p>
+            <a className="ap-sheet-go" href={toChrome}>크롬으로 열어 설치하기</a>
+            <p><small>크롬이 없으면 아래 순서로 하세요</small></p>
           <ol>
             <li><span>주소창의 <b>설치 아이콘</b>이 있으면 누르세요</span></li>
             <li><span>없으면 아래의 <b>메뉴(≡)</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르세요</span></li>
           </ol>
+          </>
         )}
 
         {state === 'manual' && !waiting && !samsung && (
