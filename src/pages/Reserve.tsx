@@ -84,6 +84,7 @@ export default function Reserve() {
     setErr('')
     if (!changeId) {
       if (!name.trim()) return setErr('이름을 입력해 주세요.')
+      if (/[,，、/&+ㆍ·\s]|그리고/.test(name.trim())) return setErr('한 번에 한 분만 예약할 수 있습니다. 함께 오시면 각각 따로 예약해 주세요.')
       if (!validPhone(phone)) return setErr('휴대전화 번호를 확인해 주세요. (예: 010-1234-5678)')
       if (!agree) return setErr('개인정보 수집에 동의해 주세요.')
     }
@@ -183,6 +184,7 @@ export default function Reserve() {
             <>
               <label className="field">이름
                 <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="홍길동" />
+                <small className="field-hint">한 분씩 따로 예약해 주세요. 함께 오시면 각자 예약해 주세요.</small>
               </label>
               <label className="field">휴대전화 번호
                 <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" />

@@ -261,3 +261,4 @@
 .ap-hours-line b { color: #6b3f1d; }
 
 .ap-hours-mini { margin: -.1rem 0 0; font-size: .92rem; font-weight: 600; line-height: 1.55; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .7); }
+.field-hint { display: block; margin-top: .3rem; font-size: .85rem; color: var(--soft, #7a6a5a); }

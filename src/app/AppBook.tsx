@@ -103,6 +103,7 @@ export default function AppBook() {
   const submit = async () => {
     if (!ready) return
     if (!name.trim()) return setErr('이름을 입력해 주세요.')
+    if (/[,，、/&+ㆍ·\s]|그리고/.test(name.trim())) return setErr('한 번에 한 분만 예약할 수 있습니다. 함께 오시면 각각 따로 예약해 주세요.')
     if (!validPhone(phone)) return setErr('휴대전화 번호를 확인해 주세요. (예: 010-1234-5678)')
     if (!agree) return setErr('개인정보 수집에 동의해 주세요.')
     setBusy(true)
@@ -213,6 +214,7 @@ export default function AppBook() {
               <>
                 {avail[time] === 0 && <p>예약이 많은 시간입니다. 병원에서 다른 시간을 안내드릴 수 있습니다.</p>}
                 <label className="ap-field">이름<input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></label>
+                <p className="ap-hint">한 분씩 따로 예약해 주세요. 함께 오시면 각자 예약해 주세요.</p>
                 <label className="ap-field">휴대전화<input inputMode="tel" autoComplete="tel" placeholder="010-0000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
                 <label className="ap-agree"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> 개인정보 수집·이용에 동의합니다 (필수)</label>
                 <details className="ap-msg"><summary>수집·이용 내용 보기</summary><PrivacyText /></details>
