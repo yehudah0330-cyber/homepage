@@ -42,6 +42,9 @@ export default function InstallSheet() {
   if (!shown) return null
   const kakao = /KAKAOTALK/i.test(navigator.userAgent)
   const samsung = /SamsungBrowser/i.test(navigator.userAgent)
+  const android = /Android/i.test(navigator.userAgent)
+  // 안드로이드의 네이버·인스타 같은 앱 안 화면: 크롬으로 바로 넘겨 줍니다(크롬이 없으면 이 화면 그대로)
+  const toChrome = 'intent://bubuhani.com/app?install=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://bubuhani.com/app?install=1') + ';end'
 
   return (
     <div className="ap-sheet-back" onClick={(e) => e.target === e.currentTarget && close()}>
@@ -74,7 +77,9 @@ export default function InstallSheet() {
             <p>지금 화면에서는 설치할 수 없습니다. <b>다른 브라우저로 열어</b> 주세요.</p>
             {kakao
               ? <a className="ap-sheet-go" href={`kakaotalk://web/openExternal?url=${encodeURIComponent('https://bubuhani.com/app?install=1')}`}>다른 브라우저로 열기</a>
-              : <p>오른쪽 위(또는 아래)의 <b>점 세 개</b> → <b>다른 브라우저로 열기</b>를 누르세요.</p>}
+              : android
+                ? <a className="ap-sheet-go" href={toChrome}>크롬으로 열어 설치하기</a>
+                : <p>오른쪽 위(또는 아래)의 <b>점 세 개</b> → <b>다른 브라우저로 열기</b>를 누르세요. 또는 <b>사파리</b>에서 <b>bubuhani.com/app</b> 을 열어 주세요.</p>}
           </>
         )}
 
