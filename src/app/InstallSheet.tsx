@@ -50,7 +50,7 @@ export default function InstallSheet() {
   const samsung = /SamsungBrowser/i.test(navigator.userAgent)
   const android = /Android/i.test(navigator.userAgent)
   // 안드로이드의 네이버·인스타 같은 앱 안 화면: 크롬으로 바로 넘겨 줍니다(크롬이 없으면 이 화면 그대로)
-  const waiting = state === 'manual' && android && !samsung && wait // 삼성 인터넷은 설치 신호가 오지 않아 기다리지 않습니다
+  const waiting = state === 'manual' && android && wait // 크롬·삼성 인터넷 모두 설치가 저절로 끝나기도 하므로 먼저 기다립니다(최대 8초)
   const toChrome = 'intent://bubuhani.com/app?install=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://bubuhani.com/app?install=1') + ';end'
 
   return (
