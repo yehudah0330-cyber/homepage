@@ -184,7 +184,7 @@ export default function Reserve() {
             <>
               <label className="field">이름
                 <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="홍길동" />
-                <small className="field-hint">한 분씩 따로 예약해 주세요. 함께 오시면 각자 예약해 주세요.</small>
+                <small className="field-hint">함께 오시는 경우 한 분씩 따로 예약 부탁드립니다.</small>
               </label>
               <label className="field">휴대전화 번호
                 <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" />
