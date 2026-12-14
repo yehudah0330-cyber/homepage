@@ -14,6 +14,7 @@ function ShareIcon() {
 export default function InstallSheet() {
   const { state, install } = useInstall()
   const [open, setOpen] = useState(false)
+  const [wait, setWait] = useState(true) // 안드로이드 설치 신호를 기다리는 동안(최대 8초)은 '준비 중'만 보여 줍니다
   const first = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -24,6 +25,11 @@ export default function InstallSheet() {
     if (!forced && (!phone || booking)) return
     // 바로 띄웁니다. 안드로이드의 설치 신호가 나중에 도착하면 창 안의 안내가 '설치하기' 버튼으로 바뀝니다
     setOpen(true)
+  }, [])
+
+  useEffect(() => {
+    const t = setTimeout(() => setWait(false), 8000)
+    return () => clearTimeout(t)
   }, [])
 
   const close = () => {
@@ -44,6 +50,7 @@ export default function InstallSheet() {
   const samsung = /SamsungBrowser/i.test(navigator.userAgent)
   const android = /Android/i.test(navigator.userAgent)
   // 안드로이드의 네이버·인스타 같은 앱 안 화면: 크롬으로 바로 넘겨 줍니다(크롬이 없으면 이 화면 그대로)
+  const waiting = state === 'manual' && android && wait
   const toChrome = 'intent://bubuhani.com/app?install=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://bubuhani.com/app?install=1') + ';end'
 
   return (
@@ -83,14 +90,21 @@ export default function InstallSheet() {
           </>
         )}
 
-        {state === 'manual' && samsung && (
+        {waiting && (
+          <>
+            <p><b>설치 준비 중입니다.</b><br />잠시만 기다려 주세요.</p>
+            <div className="ap-wait" aria-hidden="true" />
+          </>
+        )}
+
+        {state === 'manual' && !waiting && samsung && (
           <ol>
             <li><span>주소창의 <b>설치 아이콘</b>이 있으면 누르세요</span></li>
             <li><span>없으면 아래의 <b>메뉴(≡)</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르세요</span></li>
           </ol>
         )}
 
-        {state === 'manual' && !samsung && (
+        {state === 'manual' && !waiting && !samsung && (
           <ol>
             <li><span><b>크롬</b>에서 오른쪽 위 <b>점 세 개</b>를 누르세요</span></li>
             <li><span><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요</span></li>
@@ -98,7 +112,7 @@ export default function InstallSheet() {
           </ol>
         )}
 
-        <button type="button" className="ap-sheet-close" onClick={close}>{state === 'done' ? '확인' : '다음에 할게요'}</button>
+        {!waiting && <button type="button" className="ap-sheet-close" onClick={close}>{state === 'done' ? '확인' : '닫기'}</button>}
       </div>
     </div>
   )

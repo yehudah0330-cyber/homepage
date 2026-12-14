@@ -163,7 +163,9 @@
 .ap-share { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin: 0 .2em; vertical-align: middle; border-radius: .4em; background: #fff; color: #0a6cff; }
 .ap-share svg { width: 1.15em; height: 1.15em; }
 .ap-sheet .ap-sheet-go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 3.6rem; padding: .5rem 1rem; border: 0; border-radius: 999px; background: linear-gradient(135deg, #f6d48d, #dd9c3c); color: #261700; font-weight: 700; font-size: min(1.25rem, 6vw); text-decoration: none; box-shadow: 0 10px 26px rgba(222, 156, 60, .45); }
-.ap-sheet-close { min-height: 2.9rem; padding: 0 1.4rem; border: 0; background: none; color: var(--soft); text-decoration: underline; font-size: .9rem; }
+.ap-sheet-close { min-height: 2.9rem; padding: 0 1.4rem; border: 0; background: none; color: var(--soft); font-size: .9rem; }
+.ap-wait { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 4px solid #e6d9bb; border-top-color: var(--indigo); animation: ap-spin 1s linear infinite; }
+@keyframes ap-spin { to { transform: rotate(360deg); } }
 .ap .ap-arrow { font-size: 2.2rem; line-height: 1; font-weight: 700; color: var(--gold-ink); }
 @media (prefers-reduced-motion: no-preference) {
   .ap-sheet-back { animation: ap-fade .3s ease; }
