@@ -1,16 +1,7 @@
 // QR 등으로 앱에 들어오면 아래에서 올라오는 큰 설치 안내창.
-// 설치는 휴대폰 규칙상 사용자가 직접 눌러야 합니다. 닫으면 다시 뜨지 않습니다. (주소 끝에 ?install=1 이면 항상 보임)
+// 설치는 휴대폰 규칙상 사용자가 직접 눌러야 합니다. 닫아도 다음에 들어오면 다시 뜹니다(설치했다 지운 분도 다시 설치할 수 있게). 이미 앱으로 연 화면에서는 안 뜹니다.
 import { useEffect, useRef, useState } from 'react'
 import { useInstall } from './install'
-
-const KEY = 'hw:install-closed'
-const closedBefore = () => {
-  try {
-    return localStorage.getItem(KEY) === '1'
-  } catch {
-    return false
-  }
-}
 
 function ShareIcon() {
   return (
@@ -30,7 +21,7 @@ export default function InstallSheet() {
     const phone = window.matchMedia('(pointer: coarse)').matches
     // 예약하러 온 사람(예약 QR 등)·오시는 길을 보러 온 사람에게는 설치창으로 가리지 않습니다
     const booking = ['/reserve', '/directions'].includes(window.location.pathname) // 카톡 메뉴로 온 사람에게도 설치창을 띄우지 않음
-    if (!forced && (!phone || booking || closedBefore())) return
+    if (!forced && (!phone || booking)) return
     // 안드로이드의 설치 신호가 도착할 시간을 잠깐 기다립니다
     const t = setTimeout(() => setOpen(true), 1300)
     return () => clearTimeout(t)
@@ -38,11 +29,6 @@ export default function InstallSheet() {
 
   const close = () => {
     setOpen(false)
-    try {
-      localStorage.setItem(KEY, '1')
-    } catch {
-      /* 저장할 수 없으면 다음에 다시 보입니다 */
-    }
   }
 
   const shown = open && state !== null && state !== 'app'
