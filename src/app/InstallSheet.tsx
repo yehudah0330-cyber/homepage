@@ -99,13 +99,12 @@ export default function InstallSheet() {
 
         {state === 'manual' && !waiting && samsung && (
           <>
-            <p>크롬이 있으면 아래 버튼을 누르세요. 설치 버튼이 바로 나옵니다.</p>
-            <a className="ap-sheet-go" href={toChrome}>크롬으로 열어 설치하기</a>
-            <p><small>크롬이 없으면 아래 순서로 하세요</small></p>
-          <ol>
-            <li><span>주소창의 <b>설치 아이콘</b>이 있으면 누르세요</span></li>
-            <li><span>없으면 아래의 <b>메뉴(≡)</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르세요</span></li>
-          </ol>
+            <ol>
+              <li><span>화면 아래의 <b>메뉴(≡)</b>를 누르세요</span></li>
+              <li><span><b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르세요</span></li>
+              <li><span>마지막으로 <b>추가</b>를 누르세요</span></li>
+            </ol>
+            <a className="ap-sheet-sub" href={toChrome}>크롬을 쓰시면 여기를 누르세요</a>
           </>
         )}
 
