@@ -408,14 +408,14 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
       res.headers.append('Set-Cookie', logoutCookie())
       return res
     }
-    // 직원이 직접 추가 (전화·방문 예약). 시간 제한 없이 바로 확정
+    // 직원이 직접 추가 (전화·방문 예약). 시간 제한 없이 넣되 '확인 전' 으로 두고, 직원이 확정 버튼을 눌러야 확정
     if (x === 'reservations' && !y && m === 'POST') {
       const body = await readJson<{ name?: string; phone?: string; date?: string; time?: string; service?: string }>(req)
       const name = str(body?.name, 30)
       if (!name) return fail('이름을 입력해 주세요.')
       if (!isISO(body?.date) || !isTime(body?.time)) return fail('날짜와 시간을 확인해 주세요.')
       await db.prepare('INSERT INTO reservations (id,name,phone,date,time,status,created_at,service) VALUES (?,?,?,?,?,?,?,?)')
-        .bind(uid(), name, normPhone(body.phone).slice(0, 11), body.date, body.time, 'confirmed', new Date().toISOString(), serviceName(body.service)).run()
+        .bind(uid(), name, normPhone(body.phone).slice(0, 11), body.date, body.time, 'pending', new Date().toISOString(), serviceName(body.service)).run()
       return json({ ok: true })
     }
     // 다른 시간 제안 (확정은 환자가 누를 때). times 가 비면 제안 취소
