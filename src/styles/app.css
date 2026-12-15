@@ -267,7 +267,7 @@
 
 .ap-sheet-sub { color: var(--soft); font-size: min(.9rem, 4.6vw); text-decoration: underline; padding: .3rem; }
 
-/* 삼성 인터넷: 자동 설치가 보통 몇 초 안에 끝나므로 직접 안내는 처음엔 작고 흐리게(14초 뒤 원래 크기) */
+/* 삼성 인터넷: 자동 설치가 보통 몇 초 안에 끝나므로 직접 안내는 처음엔 작고 흐리게(30초 뒤 원래 크기) */
 .ap-sheet ol.ap-mini { gap: .15rem; opacity: .45; transition: opacity .4s; }
 .ap-sheet ol.ap-mini li { padding: .15rem .4rem; font-size: .55rem; line-height: 1.2; border-radius: .5rem; }
 .ap-sheet ol.ap-mini li::before { width: .8rem; height: .8rem; font-size: .5rem; }

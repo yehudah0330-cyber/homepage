@@ -30,7 +30,7 @@ export default function InstallSheet() {
 
   useEffect(() => {
     const t = setTimeout(() => setWait(false), 8000)
-    const g = setTimeout(() => setGrow(true), 14000)
+    const g = setTimeout(() => setGrow(true), 30000)
     return () => { clearTimeout(t); clearTimeout(g) }
   }, [])
 
