@@ -15,7 +15,6 @@ export default function InstallSheet() {
   const { state, install } = useInstall()
   const [open, setOpen] = useState(false)
   const [wait, setWait] = useState(true) // 안드로이드 설치 신호를 기다리는 동안(최대 8초)은 '준비 중'만 보여 줍니다
-  const [grow, setGrow] = useState(false) // 삼성 인터넷: 안내를 작게 보여 주다 설치가 안 되면 원래 크기로 키웁니다
   const first = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -29,9 +28,8 @@ export default function InstallSheet() {
   }, [])
 
   useEffect(() => {
-    const t = setTimeout(() => setWait(false), 8000)
-    const g = setTimeout(() => setGrow(true), 30000)
-    return () => { clearTimeout(t); clearTimeout(g) }
+    const t = setTimeout(() => setWait(false), /SamsungBrowser/i.test(navigator.userAgent) ? 25000 : 8000) // 삼성 인터넷은 설치가 늦게 끝나기도 해서 '준비 중'을 25초까지 보여 줍니다
+    return () => clearTimeout(t)
   }, [])
 
   const close = () => {
@@ -101,7 +99,7 @@ export default function InstallSheet() {
 
         {state === 'manual' && !waiting && samsung && (
           <>
-            <ol className={grow ? undefined : 'ap-mini'}>
+            <ol>
               <li><span>화면 아래의 <b>메뉴(≡)</b>를 누르세요</span></li>
               <li><span><b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르세요</span></li>
               <li><span>마지막으로 <b>추가</b>를 누르세요</span></li>
@@ -117,7 +115,7 @@ export default function InstallSheet() {
           </ol>
         )}
 
-        {state === 'manual' && !waiting && <p className="ap-sheet-note">이미 설치하셨거나 설치가 끝났다면 아래 <b>닫기</b>를 눌러 주세요.</p>}
+        {state === 'manual' && !waiting && <p className="ap-sheet-note">설치를 마쳤거나 필요 없으시면 아래 <b>닫기</b>를 눌러 주세요.</p>}
 
         {!waiting && <button type="button" className="ap-sheet-close" onClick={close}>{state === 'done' ? '확인' : '닫기'}</button>}
       </div>
