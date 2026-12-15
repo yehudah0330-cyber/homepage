@@ -15,6 +15,7 @@ export type Reservation = {
   service?: string
   replaces?: string // 변경 신청이면 바꾸려는 예약의 번호
   offer?: Offer // 병원이 제안하고 환자의 답을 기다리는 시간
+  visit?: 'came' | 'absent' // 지난 예약에 병원이 표시: 오심 / 안 오심 (표시 없으면 빈칸)
   createdAt: string
   nextCare?: NextCare
 }

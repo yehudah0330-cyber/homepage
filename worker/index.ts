@@ -63,6 +63,8 @@ function ensureSchema(db: D1) {
     .then(() => db.prepare('ALTER TABLE reservations ADD COLUMN replaces TEXT').run().catch(() => undefined))
     // 병원이 제안한 시간 (JSON)
     .then(() => db.prepare('ALTER TABLE reservations ADD COLUMN offer TEXT').run().catch(() => undefined))
+    // 지난 예약에 병원이 적는 '오심/안 오심' 표시
+    .then(() => db.prepare('ALTER TABLE reservations ADD COLUMN visit TEXT').run().catch(() => undefined))
     .then(() => undefined)
   return ready
 }
@@ -114,7 +116,7 @@ async function limited(db: D1, req: Request, kind: 'write' | 'lookup' = 'write')
 }
 
 // ── 변환 ──
-type ResRow = { id: string; name: string; phone: string; date: string; time: string; status: string; created_at: string; care_label: string | null; care_end: string | null; service?: string | null; replaces?: string | null; offer?: string | null }
+type ResRow = { id: string; name: string; phone: string; date: string; time: string; status: string; created_at: string; care_label: string | null; care_end: string | null; service?: string | null; replaces?: string | null; offer?: string | null; visit?: string | null }
 const offerOf = (r: ResRow): Offer | undefined => {
   if (!r.offer || r.status === 'cancelled') return undefined
   const o = JSON.parse(r.offer) as Offer
@@ -125,6 +127,7 @@ const toRes = (r: ResRow) => ({
   id: r.id, name: r.name, phone: r.phone, date: r.date, time: r.time, status: r.status, createdAt: r.created_at,
   ...(r.service ? { service: r.service } : {}),
   ...(r.replaces ? { replaces: r.replaces } : {}),
+  ...(r.visit === 'came' || r.visit === 'absent' ? { visit: r.visit } : {}),
   ...(offerOf(r) ? { offer: offerOf(r) } : {}),
   ...(r.care_label && r.care_end ? { nextCare: { label: r.care_label, endDate: r.care_end } } : {})
 })
@@ -437,9 +440,15 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
     }
     // 확정, 취소, 시간 변경
     if (x === 'reservations' && y && !z && m === 'PATCH') {
-      const body = await readJson<{ status?: string; date?: string; time?: string }>(req)
+      const body = await readJson<{ status?: string; date?: string; time?: string; visit?: string }>(req)
       const r = await db.prepare('SELECT * FROM reservations WHERE id=?').bind(y).first<ResRow>()
       if (!r) return fail('예약을 찾을 수 없어요.', 404)
+      // 오심/안 오심 표시만 바꾸는 요청: 예약 내용·알림톡은 건드리지 않습니다
+      if (body && typeof body.visit === 'string' && body.status === undefined && body.date === undefined && body.time === undefined) {
+        const visit = body.visit === 'came' || body.visit === 'absent' ? body.visit : null
+        await db.prepare('UPDATE reservations SET visit=? WHERE id=?').bind(visit, y).run()
+        return json(toRes({ ...r, visit }))
+      }
       const status = ['pending', 'confirmed', 'cancelled'].includes(body?.status ?? '') ? body!.status! : r.status
       const date = isISO(body?.date) ? body.date : r.date
       const time = isTime(body?.time) ? body.time : r.time

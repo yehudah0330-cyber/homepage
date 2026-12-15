@@ -64,6 +64,11 @@ function quarterSlots(iso: string) {
 }
 
 // 환자에게 보내는 안내 문구 (카톡 붙여넣기와 문자에 같이 씁니다)
+// 지난 예약인지, 오심/안 오심 표시 글자
+const isPast = (r: { date: string; time: string }) => Date.parse(`${r.date}T${r.time}:00+09:00`) < Date.now()
+const visitMark = (r: Reservation) => (r.visit === 'came' ? '✓ ' : r.visit === 'absent' ? '✗ ' : '')
+const stateCls = (r: Reservation) => `${r.status}${isPast(r) ? ' past' : ''}${r.visit ? ` ${r.visit}` : ''}`
+
 const KIND = { confirmed: '예약 확정', pending: '시간 조정 안내', cancelled: '예약 취소' } as const
 const notice = (r: Reservation) => {
   if (r.offer) return proposal(r, r.offer.date, r.offer.times, r.offer.reason)
@@ -302,6 +307,12 @@ export default function Reservations() {
       )}
       <div className="adm-btns">
         {r.status !== 'confirmed' && <button type="button" className="btn primary" onClick={() => run(() => booking.update(r.id, { status: 'confirmed' }))}>확정</button>}
+        {r.status === 'confirmed' && isPast(r) && (
+          <>
+            <button type="button" className={`btn ${r.visit === 'came' ? 'primary' : 'ghost'}`} aria-pressed={r.visit === 'came'} onClick={() => run(() => booking.update(r.id, { visit: r.visit === 'came' ? '' : 'came' }))}>{r.visit === 'came' ? '✓ 오셨음' : '오셨음'}</button>
+            <button type="button" className={`btn ${r.visit === 'absent' ? 'primary' : 'ghost'}`} aria-pressed={r.visit === 'absent'} onClick={() => run(() => booking.update(r.id, { visit: r.visit === 'absent' ? '' : 'absent' }))}>{r.visit === 'absent' ? '✗ 안 오심' : '안 오심'}</button>
+          </>
+        )}
         <button type="button" className="btn ghost" onClick={() => { setEdit(edit === r.id ? '' : r.id); startPanel(r, r.date, []) }}>시간 변경</button>
         {r.status !== 'cancelled' && <button type="button" className="btn ghost" onClick={() => { if (window.confirm(`${r.name}님 예약을 취소할까요?`)) run(() => booking.update(r.id, { status: 'cancelled' })) }}>취소</button>}
         {/* 확정·취소는 알림톡이 자동으로 가므로 직접 안내 버튼은 접어 둡니다 */}
@@ -458,7 +469,7 @@ export default function Reservations() {
             {ok > 0 && <em className="ok">{ok}<i>명</i></em>}
             {wait > 0 && <em className="wait">{wait}<i>대기</i></em>}
             {off !== undefined && rows.length === 0 && <small>휴</small>}
-            <span className="cal-names" aria-hidden="true">{rows.slice(0, shown).map((r) => <span key={r.id} className={r.status} {...drag(r)}>{r.time} {r.name}</span>)}{rows.length > shown && <span>{shown > 0 ? `외 ${rows.length - shown}명` : `${rows.length}명`}</span>}</span>
+            <span className="cal-names" aria-hidden="true">{rows.slice(0, shown).map((r) => <span key={r.id} className={stateCls(r)} {...drag(r)}>{visitMark(r)}{r.time} {r.name}</span>)}{rows.length > shown && <span>{shown > 0 ? `외 ${rows.length - shown}명` : `${rows.length}명`}</span>}</span>
           </button>
         )
       })}
@@ -478,7 +489,7 @@ export default function Reservations() {
             <li key={t} data-time={t} className={rows.length > 0 && inHour(day, t) >= clinic.busyPerHour ? 'busy' : ''}>
               <span className="slot-time">{t}</span>
               <span className="slot-names">
-                {rows.map((r) => <button key={r.id} type="button" className={`chip ${r.status}`} aria-pressed={picked === r.id} onClick={() => { setPicked(picked === r.id ? '' : r.id); setEdit('') }} {...drag(r)}>{r.name}{r.service && <small>{r.service}</small>}</button>)}
+                {rows.map((r) => <button key={r.id} type="button" className={`chip ${stateCls(r)}`} aria-pressed={picked === r.id} onClick={() => { setPicked(picked === r.id ? '' : r.id); setEdit('') }} {...drag(r)}>{visitMark(r)}{r.name}{r.service && <small>{r.service}</small>}</button>)}
               </span>
               {day >= todayISO() && <button type="button" className="slot-add" aria-label={`${t}에 예약 추가`} onClick={() => addAt(day, t)}>＋</button>}
               {dragging && day >= todayISO() && offReason(day) === undefined && (

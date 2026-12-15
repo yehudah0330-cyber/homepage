@@ -645,3 +645,8 @@ form.adm-card > .btn { min-height: 2.75rem; font-size: .95rem; }
 .adm-dp-grid button.closed { color: #b23a2a; background: #f4eee6; }
 .adm-dp-grid button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
 .adm-dp-grid button { padding: 0; min-width: 0; white-space: nowrap; font-size: 1rem; }
+
+/* 지난 예약은 흐리게, 오셨음은 초록 글씨, 안 오심은 붉은 바탕 (표시는 병원이 직접 누름) */
+.chip.past, .cal-names .past { opacity: .55; }
+.chip.past.came, .cal-names .past.came { opacity: .8; }
+.chip.absent, .cal-names .absent { background: #f4d6d2; color: #7a1f17; opacity: .9; }
