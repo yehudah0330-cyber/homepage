@@ -469,7 +469,7 @@ export default function Reservations() {
             {ok > 0 && <em className="ok">{ok}<i>명</i></em>}
             {wait > 0 && <em className="wait">{wait}<i>대기</i></em>}
             {off !== undefined && rows.length === 0 && <small>휴</small>}
-            <span className="cal-names" aria-hidden="true">{rows.slice(0, shown).map((r) => <span key={r.id} className={stateCls(r)} {...drag(r)}>{visitMark(r)}{r.time} {r.name}</span>)}{rows.length > shown && <span>{shown > 0 ? `외 ${rows.length - shown}명` : `${rows.length}명`}</span>}</span>
+            <span className="cal-names" aria-hidden="true">{rows.slice(0, shown).map((r) => <span key={r.id} className={stateCls(r)} {...drag(r)}>{r.status === 'confirmed' && isPast(r) ? <u className="vmark" role="button" title="눌러서 표시: 오심 → 안 오심 → 지우기" onClick={(e) => { e.stopPropagation(); run(() => booking.update(r.id, { visit: r.visit === 'came' ? 'absent' : r.visit === 'absent' ? '' : 'came' })) }}>{r.visit === 'came' ? '✓' : r.visit === 'absent' ? '✗' : '○'}</u> : visitMark(r)} {r.time} {r.name}</span>)}{rows.length > shown && <span>{shown > 0 ? `외 ${rows.length - shown}명` : `${rows.length}명`}</span>}</span>
           </button>
         )
       })}

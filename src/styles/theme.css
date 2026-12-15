@@ -650,3 +650,5 @@ form.adm-card > .btn { min-height: 2.75rem; font-size: .95rem; }
 .chip.past, .cal-names .past { opacity: .55; }
 .chip.past.came, .cal-names .past.came { opacity: .8; }
 .chip.absent, .cal-names .absent { background: #f4d6d2; color: #7a1f17; opacity: .9; }
+.cal-names .vmark { text-decoration: none; cursor: pointer; padding: 0 .2rem; border-radius: 4px; }
+.cal-names .vmark:hover { background: rgba(0, 0, 0, .12); }
