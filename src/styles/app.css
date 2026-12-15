@@ -271,3 +271,4 @@
 .ap-sheet ol.ap-mini { gap: .15rem; opacity: .45; transition: opacity .4s; }
 .ap-sheet ol.ap-mini li { padding: .15rem .4rem; font-size: .55rem; line-height: 1.2; border-radius: .5rem; }
 .ap-sheet ol.ap-mini li::before { width: .8rem; height: .8rem; font-size: .5rem; }
+.ap-sheet .ap-sheet-note { font-size: min(.9rem, 4.4vw); color: var(--soft); }

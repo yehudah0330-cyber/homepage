@@ -117,6 +117,8 @@ export default function InstallSheet() {
           </ol>
         )}
 
+        {state === 'manual' && !waiting && <p className="ap-sheet-note">이미 설치하셨거나 설치가 끝났다면 아래 <b>닫기</b>를 눌러 주세요.</p>}
+
         {!waiting && <button type="button" className="ap-sheet-close" onClick={close}>{state === 'done' ? '확인' : '닫기'}</button>}
       </div>
     </div>
