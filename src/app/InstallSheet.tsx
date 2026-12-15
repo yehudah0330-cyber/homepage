@@ -15,6 +15,7 @@ export default function InstallSheet() {
   const { state, install } = useInstall()
   const [open, setOpen] = useState(false)
   const [wait, setWait] = useState(true) // 안드로이드 설치 신호를 기다리는 동안(최대 8초)은 '준비 중'만 보여 줍니다
+  const [grow, setGrow] = useState(false) // 삼성 인터넷: 안내를 작게 보여 주다 설치가 안 되면 원래 크기로 키웁니다
   const first = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -29,7 +30,8 @@ export default function InstallSheet() {
 
   useEffect(() => {
     const t = setTimeout(() => setWait(false), 8000)
-    return () => clearTimeout(t)
+    const g = setTimeout(() => setGrow(true), 14000)
+    return () => { clearTimeout(t); clearTimeout(g) }
   }, [])
 
   const close = () => {
@@ -99,12 +101,11 @@ export default function InstallSheet() {
 
         {state === 'manual' && !waiting && samsung && (
           <>
-            <ol>
+            <ol className={grow ? undefined : 'ap-mini'}>
               <li><span>화면 아래의 <b>메뉴(≡)</b>를 누르세요</span></li>
               <li><span><b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르세요</span></li>
               <li><span>마지막으로 <b>추가</b>를 누르세요</span></li>
             </ol>
-            <a className="ap-sheet-sub" href={toChrome}>크롬을 쓰시면 여기를 누르세요</a>
           </>
         )}
 
