@@ -1,5 +1,5 @@
 // 예약 현황: 확인할 신청이 맨 위, 그 아래 달력(기본) 또는 목록. 1분마다 새로 불러옵니다.
-import { useCallback, useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { Msg } from '../../components/ui'
 import { clinic } from '../../config/clinic'
 import { booking } from '../../data/booking'
@@ -123,6 +123,8 @@ export default function Reservations() {
   const [day, setDay] = useState(todayISO())
   const [month, setMonth] = useState(todayISO().slice(0, 7))
   const [picked, setPicked] = useState('')
+  const [pop, setPop] = useState('') // 달력에서 펼쳐 놓은 날짜
+  const popRef = useRef<HTMLDivElement>(null)
   const [edit, setEdit] = useState('')
   const [date, setDate] = useState('')
   const [times2, setTimes2] = useState<string[]>([]) // 제안할 시간 (최대 2개)
@@ -156,6 +158,30 @@ export default function Reservations() {
   // 직접 넣는 중에는 달력에서 누른 날짜가 그대로 입력됩니다
   useEffect(() => { if (adding) setForm((f) => (f.date === day ? f : { ...f, date: day })) }, [adding, day])
   useEffect(() => { if (adding) formRef.current?.scrollIntoView({ block: 'nearest' }) }, [adding, form.date, form.time])
+
+  // 펼친 창: 누른 날짜 칸 자리에서 아래로 길어지고, 화면 밖으로 나가면 위로 당깁니다
+  useLayoutEffect(() => {
+    const box = popRef.current
+    const main = box?.parentElement
+    const cell = main?.querySelector<HTMLElement>(`.cal-day[data-d="${pop}"]`)
+    if (!box || !main || !cell) return
+    const m = main.getBoundingClientRect()
+    const c = cell.getBoundingClientRect()
+    box.style.minHeight = `${c.height}px`
+    const left = Math.min(Math.max(c.left - m.left + (c.width - box.offsetWidth) / 2, 0), m.width - box.offsetWidth)
+    const top = Math.max(Math.min(c.top, window.innerHeight - box.offsetHeight - 8), 8) - m.top
+    box.style.left = `${left}px`
+    box.style.top = `${top}px`
+  }, [pop, all, wide, height])
+  // 바깥을 누르거나 Esc 를 누르면 닫습니다
+  useEffect(() => {
+    if (!pop) return
+    const down = (e: PointerEvent) => { if (!(e.target as Element).closest('.cal-pop, .cal-day')) setPop('') }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setPop('') }
+    document.addEventListener('pointerdown', down)
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key) }
+  }, [pop])
 
   const run = async (job: () => Promise<unknown>) => {
     try {
@@ -199,6 +225,7 @@ export default function Reservations() {
       // 끌기 시작하는 순간에 화면을 바꾸면 크롬이 끌기를 멈춰서 한 박자 뒤에 표시합니다
       setTimeout(() => {
         setDragging(r.id)
+        setPop('')
         // 오른쪽 시간표를 그 예약의 날짜·시간으로 맞춥니다
         if (r.date !== day) { setDay(r.date); setPicked('') }
         setTimeout(() => {
@@ -361,11 +388,14 @@ export default function Reservations() {
     ...Array<null>(first.getDay()).fill(null),
     ...Array.from({ length }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`)
   ]
-  const move = (n: number) => setMonth(toISO(new Date(first.getFullYear(), first.getMonth() + n, 1)).slice(0, 7))
+  const move = (n: number) => { setPop(''); setMonth(toISO(new Date(first.getFullYear(), first.getMonth() + n, 1)).slice(0, 7)) }
   const choose = (d: string) => {
     setDay(d)
     setPicked('')
     setEdit('')
+    // 예약이 있는 날은 그 자리에서 펼치고(한 번 더 누르면 닫힘), 없는 날은 아래 시간표로 갑니다
+    if (live(d).length > 0) { setPop(pop === d ? '' : d); return }
+    setPop('')
     requestAnimationFrame(() => dayRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))
   }
   const dayLive = live(day)
@@ -463,7 +493,7 @@ export default function Reservations() {
           // 다 못 들어가면 마지막 줄은 "외 ○명"
           const shown = rows.length <= lines ? rows.length : lines - 1
         return (
-          <button key={d} type="button" className={`cal-day${d === day ? ' sel' : ''}${d === todayISO() ? ' today' : ''}${off !== undefined ? ' off' : ''}`}
+          <button key={d} data-d={d} type="button" className={`cal-day${d === day ? ' sel' : ''}${d === todayISO() ? ' today' : ''}${off !== undefined ? ' off' : ''}`}
             aria-pressed={d === day} aria-label={`${prettyDate(d)}, 확정 ${ok}명, 확인 전 ${wait}명${off !== undefined ? ', 휴진' : ''}`} onClick={() => choose(d)} {...dropOn(d)}>
             <b>{Number(d.slice(8))}</b>
             {ok > 0 && <em className="ok">{ok}<i>명</i></em>}
@@ -474,7 +504,29 @@ export default function Reservations() {
         )
       })}
     </div>
-    <p className="cal-help">날짜를 누르면 아래에 시간별 예약이 나옵니다. <span className="key ok">확정</span> <span className="key wait">확인 전</span></p>
+    <p className="cal-help">날짜를 누르면 그날 예약이 펼쳐집니다. <span className="key ok">확정</span> <span className="key wait">확인 전</span></p>
+    {pop && live(pop).length > 0 && (
+      <div className="cal-pop" ref={popRef} role="dialog" aria-label={`${prettyDate(pop)} 예약`}>
+        <div className="cal-pop-head">
+          <b>{prettyDate(pop)} · {live(pop).length}명</b>
+          <button type="button" aria-label="닫기" onClick={() => setPop('')}>✕</button>
+        </div>
+        <ul>
+          {live(pop).map((r) => (
+            <li key={r.id} className={stateCls(r)}>
+              {/* 이름을 누르면 시간표에서 그 예약을 펼칩니다 (전화·시간 변경·취소) */}
+              <button type="button" className="cal-pop-name" onClick={() => { setPop(''); jump(r) }}><span>{r.time}</span><b>{r.name}</b>{r.service && <small>{r.service}</small>}</button>
+              {r.status === 'confirmed' && isPast(r) ? (
+                <span className="cal-pop-marks">
+                  <button type="button" aria-label={`${r.name}님 오셨음`} aria-pressed={r.visit === 'came'} onClick={() => run(() => booking.update(r.id, { visit: r.visit === 'came' ? '' : 'came' }))}>✓</button>
+                  <button type="button" aria-label={`${r.name}님 안 오심`} aria-pressed={r.visit === 'absent'} onClick={() => run(() => booking.update(r.id, { visit: r.visit === 'absent' ? '' : 'absent' }))}>✗</button>
+                </span>
+              ) : <em>{r.status === 'pending' ? '확인 전' : '확정'}</em>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
 
     </div>
   )

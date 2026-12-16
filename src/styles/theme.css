@@ -652,3 +652,22 @@ form.adm-card > .btn { min-height: 2.75rem; font-size: .95rem; }
 .chip.absent, .cal-names .absent { background: #f4d6d2; color: #7a1f17; opacity: .9; }
 .cal-names .vmark { text-decoration: none; cursor: pointer; padding: 0 .2rem; border-radius: 4px; }
 .cal-names .vmark:hover { background: rgba(0, 0, 0, .12); }
+
+/* 달력에서 날짜를 누르면 그 자리에 펼치는 창 */
+.cal-main { position: relative; }
+.cal-pop { position: absolute; z-index: 30; box-sizing: border-box; width: min(19rem, 100%); max-height: calc(100vh - 16px); overflow-y: auto; padding: .4rem .5rem .5rem; border: 3px solid #1f5f9e; border-radius: 12px; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.cal-pop-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.cal-pop button { font: inherit; cursor: pointer; }
+.cal-pop-head button { min-width: 2.4rem; min-height: 2.4rem; border: 0; background: none; font-size: 1.1rem; }
+.cal-pop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.cal-pop li { display: flex; align-items: center; gap: .3rem; padding: 2px 4px; border-radius: 8px; }
+.cal-pop li.confirmed { background: #d8ecd9; color: #1f4d30; }
+.cal-pop li.pending { background: #ffe3a8; color: #4a2f00; }
+.cal-pop li.absent { background: #f4d6d2; color: #7a1f17; }
+.cal-pop-name { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .4rem; min-height: 2.4rem; padding: .2rem 0; border: 0; background: none; color: inherit; text-align: left; }
+.cal-pop-name small { flex-basis: 100%; font-size: .72rem; opacity: .8; }
+.cal-pop-marks { display: flex; gap: .25rem; }
+.cal-pop-marks button { width: 2.6rem; height: 2.4rem; border: 1px solid rgba(0, 0, 0, .25); border-radius: 8px; background: #fff; color: #555; font-size: 1.1rem; font-weight: 800; }
+.cal-pop-marks button[aria-pressed='true']:first-child { background: #3e7d52; border-color: #3e7d52; color: #fff; }
+.cal-pop-marks button[aria-pressed='true']:last-child { background: #a33a2c; border-color: #a33a2c; color: #fff; }
+.cal-pop em { font-style: normal; font-size: .75rem; font-weight: 700; padding-right: .3rem; white-space: nowrap; }
