@@ -675,3 +675,8 @@ form.adm-card > .btn { min-height: 2.75rem; font-size: .95rem; }
 /* 취소된 예약: 날짜를 누르면 아래에 이름이 취소선으로 */
 .cxl-list { margin: .4rem 0 0; font-size: .85rem; color: #6b625a; display: flex; flex-wrap: wrap; gap: .2rem .6rem; }
 .cxl-list s { text-decoration-thickness: 1px; }
+
+/* 취소 목록: 여러 건 선택해서 지우기 */
+.cxl-pick { display: flex; align-items: center; gap: .4rem; font-size: .9rem; }
+.cxl-pick input { width: 1.2rem; height: 1.2rem; }
+.cxl-bulk { margin: .4rem 0 .6rem; }

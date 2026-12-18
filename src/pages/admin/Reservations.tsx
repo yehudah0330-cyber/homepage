@@ -126,6 +126,7 @@ export default function Reservations() {
   const [pop, setPop] = useState('') // 달력에서 펼쳐 놓은 날짜
   const popRef = useRef<HTMLDivElement>(null)
   const [edit, setEdit] = useState('')
+  const [cxlPicked, setCxlPicked] = useState<string[]>([]) // 취소 목록에서 체크한 예약 번호
   const [date, setDate] = useState('')
   const [times2, setTimes2] = useState<string[]>([]) // 제안할 시간 (최대 2개)
   const [why, setWhy] = useState<OfferReason>('full')
@@ -319,6 +320,9 @@ export default function Reservations() {
 
   const card = (r: Reservation) => (
     <article key={r.id} className={`adm-card ${r.status}`}>
+      {r.status === 'cancelled' && (
+        <label className="cxl-pick"><input type="checkbox" checked={cxlPicked.includes(r.id)} onChange={(e) => setCxlPicked(e.target.checked ? [...cxlPicked, r.id] : cxlPicked.filter((x) => x !== r.id))} /> 선택</label>
+      )}
       <p className="adm-when">
         {prettyDate(r.date)} <b>{prettyTime(r.time)}</b>
         {r.status !== 'cancelled' && inHour(r.date, r.time) >= clinic.busyPerHour && <span className="adm-busy">몰림 {Number(r.time.slice(0, 2))}시대 {inHour(r.date, r.time)}명</span>}
@@ -615,7 +619,21 @@ export default function Reservations() {
                   {confirmed.filter((r) => r.date === d).map(card)}
                 </section>
               ))}
-              {cancelled.length > 0 && <details><summary className="adm-h">취소 {cancelled.length}건</summary>{cancelled.map(card)}</details>}
+              {cancelled.length > 0 && (
+                <details>
+                  <summary className="adm-h">취소 {cancelled.length}건</summary>
+                  <div className="adm-btns cxl-bulk">
+                    <button type="button" className="btn ghost" onClick={() => setCxlPicked(cancelled.every((r) => cxlPicked.includes(r.id)) ? [] : cancelled.map((r) => r.id))}>{cancelled.every((r) => cxlPicked.includes(r.id)) ? '선택 해제' : '전체 선택'}</button>
+                    {cxlPicked.filter((id) => cancelled.some((r) => r.id === id)).length > 0 && (
+                      <button type="button" className="btn primary" onClick={() => {
+                        const ids = cxlPicked.filter((id) => cancelled.some((r) => r.id === id))
+                        if (window.confirm(`${ids.length}건의 취소 기록을 완전히 지울까요?\n지우면 되살릴 수 없어요.`)) run(async () => { await Promise.all(ids.map((id) => booking.removeCancelled(id))); setCxlPicked([]) })
+                      }}>선택한 {cxlPicked.filter((id) => cancelled.some((r) => r.id === id)).length}건 지우기</button>
+                    )}
+                  </div>
+                  {cancelled.map(card)}
+                </details>
+              )}
             </>
           )}
         </>
