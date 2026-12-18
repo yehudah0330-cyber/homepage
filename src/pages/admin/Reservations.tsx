@@ -207,6 +207,8 @@ export default function Reservations() {
   const confirmed = coming.filter((r) => r.status === 'confirmed')
   const cancelled = coming.filter((r) => r.status === 'cancelled')
   const live = (d: string) => list.filter((r) => r.date === d && r.status !== 'cancelled')
+  // 취소된 예약은 달력 칸에 "취소 N" 으로만 표시하고, 날짜를 누르면 이름이 취소선으로 보입니다
+  const dead = (d: string) => list.filter((r) => r.date === d && r.status === 'cancelled').sort((a, b) => a.time.localeCompare(b.time))
   const inHour = (d: string, t: string) => live(d).filter((x) => x.time.slice(0, 2) === t.slice(0, 2)).length
   const toggleTime = (t: string) => setTimes2((now) => (now.includes(t) ? now.filter((x) => x !== t) : [...now, t].slice(-2).sort()))
   const offReason = (d: string) => closed[d] ?? clinic.closedHolidays[d] ?? (clinic.hours[fromISO(d).getDay()] ? undefined : '휴진')
@@ -487,19 +489,22 @@ export default function Reservations() {
       {cells.map((d, i) => {
         if (!d) return <span key={`e${i}`} />
         const rows = live(d)
+        const gone = dead(d).length
         const ok = rows.filter((r) => r.status === 'confirmed').length
         const wait = rows.length - ok
         const off = offReason(d)
           // 다 못 들어가면 마지막 줄은 "외 ○명"
-          const shown = rows.length <= lines ? rows.length : lines - 1
+          const extra = gone > 0 ? 1 : 0
+          const shown = rows.length + extra <= lines ? rows.length : Math.max(0, lines - 1 - extra)
         return (
           <button key={d} data-d={d} type="button" className={`cal-day${d === day ? ' sel' : ''}${d === todayISO() ? ' today' : ''}${off !== undefined ? ' off' : ''}`}
             aria-pressed={d === day} aria-label={`${prettyDate(d)}, 확정 ${ok}명, 확인 전 ${wait}명${off !== undefined ? ', 휴진' : ''}`} onClick={() => choose(d)} {...dropOn(d)}>
             <b>{Number(d.slice(8))}</b>
             {ok > 0 && <em className="ok">{ok}<i>명</i></em>}
             {wait > 0 && <em className="wait">{wait}<i>대기</i></em>}
+            {gone > 0 && <em className="cxl">취소 {gone}</em>}
             {off !== undefined && rows.length === 0 && <small>휴</small>}
-            <span className="cal-names" aria-hidden="true">{rows.slice(0, shown).map((r) => <span key={r.id} className={stateCls(r)} {...drag(r)}>{r.status === 'confirmed' && isPast(r) ? <u className="vmark" role="button" title="눌러서 표시: 오심 → 안 오심 → 지우기" onClick={(e) => { e.stopPropagation(); run(() => booking.update(r.id, { visit: r.visit === 'came' ? 'absent' : r.visit === 'absent' ? '' : 'came' })) }}>{r.visit === 'came' ? '✓' : r.visit === 'absent' ? '✗' : '○'}</u> : visitMark(r)} {r.time} {r.name}</span>)}{rows.length > shown && <span>{shown > 0 ? `외 ${rows.length - shown}명` : `${rows.length}명`}</span>}</span>
+            <span className="cal-names" aria-hidden="true">{rows.slice(0, shown).map((r) => <span key={r.id} className={stateCls(r)} {...drag(r)}>{r.status === 'confirmed' && isPast(r) ? <u className="vmark" role="button" title="눌러서 표시: 오심 → 안 오심 → 지우기" onClick={(e) => { e.stopPropagation(); run(() => booking.update(r.id, { visit: r.visit === 'came' ? 'absent' : r.visit === 'absent' ? '' : 'came' })) }}>{r.visit === 'came' ? '✓' : r.visit === 'absent' ? '✗' : '○'}</u> : visitMark(r)} {r.time} {r.name}</span>)}{rows.length > shown && <span>{shown > 0 ? `외 ${rows.length - shown}명` : `${rows.length}명`}</span>}{gone > 0 && <span className="cxl">취소 {gone}</span>}</span>
           </button>
         )
       })}
@@ -525,6 +530,7 @@ export default function Reservations() {
             </li>
           ))}
         </ul>
+        {dead(pop).length > 0 && <p className="cxl-list">취소: {dead(pop).map((r) => <s key={r.id}>{r.time} {r.name}</s>)}</p>}
       </div>
     )}
 
@@ -533,6 +539,7 @@ export default function Reservations() {
   const detail = (
     <section className="cal-detail" ref={dayRef} aria-live="polite">
       <h2 className="adm-h">{prettyDate(day)}{day === todayISO() ? ' · 오늘' : ''} — {dayLive.length}명</h2>
+      {dead(day).length > 0 && <p className="cxl-list">취소: {dead(day).map((r) => <s key={r.id}>{r.time} {r.name}</s>)}</p>}
       {offReason(day) !== undefined && <p className="muted">쉬는 날입니다{offReason(day) && offReason(day) !== '휴진' ? ` (${offReason(day)})` : ''}.</p>}
       <ul className="slots">
         {times.map((t) => {
