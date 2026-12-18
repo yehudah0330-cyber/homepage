@@ -632,6 +632,15 @@ export default function Reservations() {
                     )}
                   </div>
                   {cancelled.map(card)}
+                  <div className="adm-btns cxl-bulk cxl-bulk-end">
+                    <button type="button" className="btn ghost" onClick={() => setCxlPicked(cancelled.every((r) => cxlPicked.includes(r.id)) ? [] : cancelled.map((r) => r.id))}>{cancelled.every((r) => cxlPicked.includes(r.id)) ? '선택 해제' : '전체 선택'}</button>
+                    {cxlPicked.filter((id) => cancelled.some((r) => r.id === id)).length > 0 && (
+                      <button type="button" className="btn primary" onClick={() => {
+                        const ids = cxlPicked.filter((id) => cancelled.some((r) => r.id === id))
+                        if (window.confirm(`${ids.length}건의 취소 기록을 완전히 지울까요?\n지우면 되살릴 수 없어요.`)) run(async () => { await Promise.all(ids.map((id) => booking.removeCancelled(id))); setCxlPicked([]) })
+                      }}>선택한 {cxlPicked.filter((id) => cancelled.some((r) => r.id === id)).length}건 지우기</button>
+                    )}
+                  </div>
                 </details>
               )}
             </>
