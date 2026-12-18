@@ -4,7 +4,7 @@ import { Msg } from '../../components/ui'
 import { clinic } from '../../config/clinic'
 import { booking } from '../../data/booking'
 import { OFFER_REASON, type OfferReason, type Reservation } from '../../data/types'
-import { DAY_NAMES, fromISO, fromMin, normPhone, toMin, prettyDate, prettyPhone, prettyTime, toISO, todayISO } from '../../lib/date'
+import { DAY_NAMES, addDays, fromISO, fromMin, normPhone, toMin, prettyDate, prettyPhone, prettyTime, toISO, todayISO } from '../../lib/date'
 import { daySlots } from '../../lib/schedule'
 
 const offerText = (date: string, times: string[]) => `${prettyDate(date)} ${times.map(prettyTime).join(' 또는 ')}`
@@ -205,7 +205,9 @@ export default function Reservations() {
   const coming = list.filter((r) => r.date >= todayISO())
   const waiting = coming.filter((r) => r.status === 'pending')
   const confirmed = coming.filter((r) => r.status === 'confirmed')
-  const cancelled = coming.filter((r) => r.status === 'cancelled')
+  // 취소 목록: 일주일 전 예약까지 보여 줘서 지울 수 있게 합니다
+  const weekAgo = toISO(addDays(new Date(), -7))
+  const cancelled = list.filter((r) => r.status === 'cancelled' && r.date >= weekAgo)
   const live = (d: string) => list.filter((r) => r.date === d && r.status !== 'cancelled')
   // 취소된 예약은 달력 칸에는 나오지 않고, 날짜를 누르면 아래에 이름이 취소선으로 보입니다
   const dead = (d: string) => list.filter((r) => r.date === d && r.status === 'cancelled').sort((a, b) => a.time.localeCompare(b.time))
@@ -335,18 +337,18 @@ export default function Reservations() {
         </p>
       )}
       <div className="adm-btns">
-        {r.status !== 'confirmed' && <button type="button" className="btn primary" onClick={() => run(() => booking.update(r.id, { status: 'confirmed' }))}>확정</button>}
+        {r.status === 'pending' && <button type="button" className="btn primary" onClick={() => run(() => booking.update(r.id, { status: 'confirmed' }))}>확정</button>}
         {r.status === 'confirmed' && isPast(r) && (
           <>
             <button type="button" className={`btn ${r.visit === 'came' ? 'primary' : 'ghost'}`} aria-pressed={r.visit === 'came'} onClick={() => run(() => booking.update(r.id, { visit: r.visit === 'came' ? '' : 'came' }))}>{r.visit === 'came' ? '✓ 오셨음' : '오셨음'}</button>
             <button type="button" className={`btn ${r.visit === 'absent' ? 'primary' : 'ghost'}`} aria-pressed={r.visit === 'absent'} onClick={() => run(() => booking.update(r.id, { visit: r.visit === 'absent' ? '' : 'absent' }))}>{r.visit === 'absent' ? '✗ 안 오심' : '안 오심'}</button>
           </>
         )}
-        <button type="button" className="btn ghost" onClick={() => { setEdit(edit === r.id ? '' : r.id); startPanel(r, r.date, []) }}>시간 변경</button>
+        {r.status !== 'cancelled' && <button type="button" className="btn ghost" onClick={() => { setEdit(edit === r.id ? '' : r.id); startPanel(r, r.date, []) }}>시간 변경</button>}
         {r.status === 'cancelled' && <button type="button" className="btn ghost" onClick={() => { if (window.confirm(`${r.name}님 취소 기록을 완전히 지울까요?\n지우면 되살릴 수 없어요.`)) run(() => booking.removeCancelled(r.id)) }}>✕ 기록 지우기</button>}
         {r.status !== 'cancelled' && <button type="button" className="btn ghost" onClick={() => { if (window.confirm(`${r.name}님 예약을 취소할까요?`)) run(() => booking.update(r.id, { status: 'cancelled' })) }}>취소</button>}
         {/* 확정·취소는 알림톡이 자동으로 가므로 직접 안내 버튼은 접어 둡니다 */}
-        {r.status === 'pending' ? manual(r) : (
+        {r.status === 'cancelled' ? null : r.status === 'pending' ? manual(r) : (
           <details className="adm-manual">
             <summary>직접 안내</summary>
             <div className="adm-btns">{manual(r)}</div>
