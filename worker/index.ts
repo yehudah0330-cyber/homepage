@@ -464,6 +464,14 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
       const alimtalk = kind && startsAt(next) > Date.now() ? await sendAlimtalk(env, kind, next) : undefined
       return json({ ...toRes(next), alimtalk })
     }
+    // 취소된 예약 기록 지우기 (취소 상태인 것만, 되살릴 수 없음)
+    if (x === 'reservations' && y && !z && m === 'DELETE') {
+      const r = await db.prepare('SELECT status FROM reservations WHERE id=?').bind(y).first<{ status: string }>()
+      if (!r) return fail('예약을 찾을 수 없어요.', 404)
+      if (r.status !== 'cancelled') return fail('취소된 예약만 지울 수 있어요.', 409)
+      await db.prepare("DELETE FROM reservations WHERE id=? AND status='cancelled'").bind(y).run()
+      return json({ ok: true })
+    }
     if (x === 'reservations' && !y && m === 'GET') {
       await purge(db)
       const rows = (await db.prepare('SELECT * FROM reservations ORDER BY date, time').all<ResRow>()).results

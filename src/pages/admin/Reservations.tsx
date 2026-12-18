@@ -343,6 +343,7 @@ export default function Reservations() {
           </>
         )}
         <button type="button" className="btn ghost" onClick={() => { setEdit(edit === r.id ? '' : r.id); startPanel(r, r.date, []) }}>시간 변경</button>
+        {r.status === 'cancelled' && <button type="button" className="btn ghost" onClick={() => { if (window.confirm(`${r.name}님 취소 기록을 완전히 지울까요?\n지우면 되살릴 수 없어요.`)) run(() => booking.removeCancelled(r.id)) }}>✕ 기록 지우기</button>}
         {r.status !== 'cancelled' && <button type="button" className="btn ghost" onClick={() => { if (window.confirm(`${r.name}님 예약을 취소할까요?`)) run(() => booking.update(r.id, { status: 'cancelled' })) }}>취소</button>}
         {/* 확정·취소는 알림톡이 자동으로 가므로 직접 안내 버튼은 접어 둡니다 */}
         {r.status === 'pending' ? manual(r) : (
