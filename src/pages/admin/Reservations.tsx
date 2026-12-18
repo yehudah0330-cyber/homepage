@@ -207,6 +207,8 @@ export default function Reservations() {
   const confirmed = coming.filter((r) => r.status === 'confirmed')
   const cancelled = coming.filter((r) => r.status === 'cancelled')
   const live = (d: string) => list.filter((r) => r.date === d && r.status !== 'cancelled')
+  // 취소된 예약은 달력 칸에는 나오지 않고, 날짜를 누르면 아래에 이름이 취소선으로 보입니다
+  const dead = (d: string) => list.filter((r) => r.date === d && r.status === 'cancelled').sort((a, b) => a.time.localeCompare(b.time))
   const inHour = (d: string, t: string) => live(d).filter((x) => x.time.slice(0, 2) === t.slice(0, 2)).length
   const toggleTime = (t: string) => setTimes2((now) => (now.includes(t) ? now.filter((x) => x !== t) : [...now, t].slice(-2).sort()))
   const offReason = (d: string) => closed[d] ?? clinic.closedHolidays[d] ?? (clinic.hours[fromISO(d).getDay()] ? undefined : '휴진')
@@ -525,6 +527,7 @@ export default function Reservations() {
             </li>
           ))}
         </ul>
+        {dead(pop).length > 0 && <p className="cxl-list">취소: {dead(pop).map((r) => <s key={r.id}>{r.time} {r.name}</s>)}</p>}
       </div>
     )}
 

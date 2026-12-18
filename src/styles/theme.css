@@ -671,3 +671,7 @@ form.adm-card > .btn { min-height: 2.75rem; font-size: .95rem; }
 .cal-pop-marks button[aria-pressed='true']:first-child { background: #3e7d52; border-color: #3e7d52; color: #fff; }
 .cal-pop-marks button[aria-pressed='true']:last-child { background: #a33a2c; border-color: #a33a2c; color: #fff; }
 .cal-pop em { font-style: normal; font-size: .75rem; font-weight: 700; padding-right: .3rem; white-space: nowrap; }
+
+/* 취소된 예약: 날짜를 누르면 아래에 이름이 취소선으로 */
+.cxl-list { margin: .4rem 0 0; font-size: .85rem; color: #6b625a; display: flex; flex-wrap: wrap; gap: .2rem .6rem; }
+.cxl-list s { text-decoration-thickness: 1px; }
