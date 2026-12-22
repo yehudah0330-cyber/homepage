@@ -14,7 +14,7 @@ import { prettyDate, prettyTime, toMin } from '../src/lib/date'
 import { login, logoutAll, logoutCookie, passwordReady, sessionRole, type Role } from './auth'
 
 // ── 최소 타입 (외부 타입 패키지 없이 사용) ──
-type Stmt = { bind: (...v: unknown[]) => Stmt; first: <T = Record<string, unknown>>() => Promise<T | null>; all: <T = Record<string, unknown>>() => Promise<{ results: T[] }>; run: () => Promise<unknown> }
+type Stmt = { bind: (...v: unknown[]) => Stmt; first: <T = Record<string, unknown>>() => Promise<T | null>; all: <T = Record<string, unknown>>() => Promise<{ results: T[] }>; run: () => Promise<{ meta?: { changes?: number } }> }
 type D1 = { prepare: (q: string) => Stmt; batch: (s: Stmt[]) => Promise<unknown> }
 type Env = AlimEnv & { DB: D1; ASSETS: { fetch: (r: Request) => Promise<Response> }; ACCESS_TEAM_DOMAIN?: string; ACCESS_AUD?: string; ADMIN_PASSWORD?: string; STAFF1_PASSWORD?: string; STAFF2_PASSWORD?: string; BOOKING_OPEN?: string; DISCORD_WEBHOOK_URL?: string }
 
@@ -433,10 +433,18 @@ async function route(req: Request, env: Env, url: URL, tell: Tell): Promise<Resp
       }
       if (!isISO(body?.date) || times.some((t) => startsAt({ date: body.date!, time: t }) < Date.now())) return fail('지난 시간은 보낼 수 없어요.')
       const reason = body.reason === 'taken' ? 'taken' : 'full'
+      // 같은 제안의 알림톡이 이미 나갔으면 다시 보내지 않습니다 (직원 여럿이 동시에 눌러도 한 번만)
+      const prev = r.offer ? (JSON.parse(r.offer) as Offer) : undefined
+      if (prev?.alim === 'sent' && offerOf(r)) return json({ ...toRes(r), alimtalk: 'duplicate' })
       const offer = JSON.stringify({ date: body.date, times, reason, at: new Date().toISOString() })
-      await db.prepare('UPDATE reservations SET offer=? WHERE id=?').bind(offer, y).run()
+      // 내가 본 제안 그대로일 때만 저장합니다. 그 사이 다른 사람이 먼저 눌렀으면 멈춥니다.
+      const claim = await db.prepare('UPDATE reservations SET offer=? WHERE id=? AND offer IS ?').bind(offer, y, r.offer ?? null).run()
+      if (!claim.meta?.changes) return json({ ...toRes(r), alimtalk: 'duplicate' })
       const alimtalk = await sendAlimtalk(env, 'offer', r, { '#{사유}': OFFER_REASON[reason], '#{제안}': `${prettyDate(body.date)} ${times.map(prettyTime).join(' 또는 ')}` })
-      return json({ ...toRes({ ...r, offer }), alimtalk })
+      // 발송 결과와 시각을 남겨 화면에 보여 줍니다
+      const saved = alimtalk ? JSON.stringify({ ...JSON.parse(offer), alim: alimtalk, at: new Date().toISOString() }) : offer
+      if (alimtalk) await db.prepare('UPDATE reservations SET offer=? WHERE id=? AND offer=?').bind(saved, y, offer).run()
+      return json({ ...toRes({ ...r, offer: saved }), alimtalk })
     }
     // 확정, 취소, 시간 변경
     if (x === 'reservations' && y && !z && m === 'PATCH') {

@@ -21,7 +21,7 @@ export const booking = {
   one: (id: string) => call<OneReservation>(`/api/reservations/${encodeURIComponent(id)}`),
   change: (id: string, date: string, time: string) => call<{ ok: true; kept: boolean }>(`/api/reservations/${encodeURIComponent(id)}/change`, 'POST', { date, time }),
   accept: (id: string, time: string) => call<{ ok: true }>(`/api/reservations/${encodeURIComponent(id)}/accept`, 'POST', { time }),
-  offer: (id: string, date: string, times: string[], reason?: OfferReason) => call<Reservation & { alimtalk?: 'sent' | 'failed' | 'nophone' | 'notemplate' }>(`/api/admin/reservations/${id}/offer`, 'POST', { date, times, reason }),
+  offer: (id: string, date: string, times: string[], reason?: OfferReason) => call<Reservation & { alimtalk?: 'sent' | 'failed' | 'nophone' | 'notemplate' | 'duplicate' }>(`/api/admin/reservations/${id}/offer`, 'POST', { date, times, reason }),
   status: () => call<{ open: boolean; preview: boolean }>('/api/booking-status'),
   availability: (date: string) => call<Record<string, number>>(`/api/availability?date=${date}`),
   request: (input: Input) => call<Reservation>('/api/reservations', 'POST', input),

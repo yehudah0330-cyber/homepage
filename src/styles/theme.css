@@ -680,3 +680,7 @@ form.adm-card > .btn { min-height: 2.75rem; font-size: .95rem; }
 .cxl-pick { display: flex; align-items: center; gap: .4rem; font-size: .9rem; }
 .cxl-pick input { width: 1.2rem; height: 1.2rem; }
 .cxl-bulk { margin: .4rem 0 .6rem; }
+.adm-alim-ok { color: #1f6b3a; }
+.adm-alim-bad { color: #b3261e; }
+.adm-alim-line { display: block; white-space: nowrap; font-weight: 700; margin-bottom: .2rem; }
+.adm-sendbar { position: sticky; top: 0; z-index: 2; background: var(--bg, #fff7e8); padding: .4rem 0; display: grid; gap: .4rem; }

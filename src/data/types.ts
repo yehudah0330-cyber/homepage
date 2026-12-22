@@ -4,7 +4,8 @@ export const OFFER_REASON: Record<OfferReason, string> = {
   full: '예약이 이미 꽉 찼습니다',
   taken: '먼저 예약하신 분이 계십니다'
 }
-export type Offer = { date: string; times: string[]; at: string; reason?: OfferReason }
+export type OfferAlim = 'sent' | 'failed' | 'nophone' | 'notemplate'
+export type Offer = { date: string; times: string[]; at: string; reason?: OfferReason; alim?: OfferAlim } // alim: 제안 알림톡 발송 결과 (at: 그때 시각)
 export type Reservation = {
   id: string
   name: string

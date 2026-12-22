@@ -86,7 +86,8 @@ const ALIM = {
   sent: { kind: 'ok', text: '환자에게 알림톡을 보냈습니다.' },
   failed: { kind: 'error', text: '알림톡을 보내지 못했습니다. 전화나 "직접 안내"로 알려 주세요.' },
   nophone: { kind: 'info', text: '휴대전화 번호가 없어 알림톡을 보내지 않았습니다.' },
-  notemplate: { kind: 'info', text: '제안을 저장했습니다. 제안 알림톡은 카카오 심사 전이라 아직 가지 않습니다.' }
+  notemplate: { kind: 'info', text: '제안을 저장했습니다. 제안 알림톡은 카카오 심사 전이라 아직 가지 않습니다.' },
+  duplicate: { kind: 'info', text: '같은 제안의 알림톡이 이미 나갔습니다. 다시 보내지 않았습니다.' }
 } as const
 
 // 넓은 PC 화면에서는 왼쪽 달력, 오른쪽 예약 내용. 화면 크기가 바뀌면 다시 맞춥니다.
@@ -281,6 +282,15 @@ export default function Reservations() {
   // 날짜·15분 버튼을 고르고 제안하거나 확정하는 칸
   const panel = (r: Reservation) => (
     <div className="adm-edit">
+      <div className="adm-sendbar">
+        {times2.length === 0 ? <p><b>① 아래에서 시간을 1~2개 누르세요 → ② 여기 보내기 버튼이 나옵니다</b></p> : (
+          <>
+            <p className="adm-preview">{proposal(r, date, times2, why)}</p>
+            <button type="button" className="btn primary" onClick={() => run(() => booking.offer(r.id, date, times2, why))}>환자에게 제안 보내기 ({times2.join(' · ')})</button>
+            {times2.length === 1 && <button type="button" className="btn ghost" onClick={() => { if (window.confirm('전화 등으로 환자 동의를 받으셨나요? 바로 확정합니다.')) run(() => booking.update(r.id, { date, time: times2[0], status: 'confirmed' })) }}>카톡·전화로 동의받음 · 바로 확정</button>}
+          </>
+        )}
+      </div>
       <input type="date" aria-label="새 날짜" min={todayISO()} value={date} onChange={(e) => { setDate(e.target.value); setTimes2([]) }} />
       <div className="adm-why" role="group" aria-label="안내 사유">
         <button type="button" aria-pressed={why === 'taken'} onClick={() => setWhy('taken')}>먼저 예약한 분 있음</button>
@@ -298,13 +308,6 @@ export default function Reservations() {
           return <button key={t} type="button" className={inHour(date, t) >= clinic.busyPerHour ? 'busy' : ''} aria-pressed={times2.includes(t)} onClick={() => toggleTime(t)}>{t}<small>{n ? `${n}명` : '빔'}</small></button>
         })}
       </div>
-      {times2.length > 0 && (
-        <>
-          <p className="adm-preview">{proposal(r, date, times2, why)}</p>
-          <button type="button" className="btn primary" onClick={() => run(() => booking.offer(r.id, date, times2, why))}>환자에게 제안 보내기</button>
-          {times2.length === 1 && <button type="button" className="btn ghost" onClick={() => { if (window.confirm('전화 등으로 환자 동의를 받으셨나요? 바로 확정합니다.')) run(() => booking.update(r.id, { date, time: times2[0], status: 'confirmed' })) }}>카톡·전화로 동의받음 · 바로 확정</button>}
-        </>
-      )}
     </div>
   )
 
@@ -335,6 +338,11 @@ export default function Reservations() {
       {r.phone && <p><a href={`tel:${r.phone}`}>{prettyPhone(r.phone)}</a></p>}
       {r.offer && (
         <p className="adm-offer">
+          {r.offer.alim === 'sent' && <span className="adm-alim-line adm-alim-ok">✓ 알림톡 발송됨 · {new Date(r.offer.at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}</span>}
+          {r.offer.alim === 'failed' && <span className="adm-alim-line adm-alim-bad">✗ 알림톡 실패 · 전화로 안내해 주세요</span>}
+          {r.offer.alim === 'nophone' && <span className="adm-alim-line">번호가 없어 알림톡 안 감</span>}
+          {r.offer.alim === 'notemplate' && <span className="adm-alim-line">알림톡 안 감 (카카오 심사 전)</span>}
+          {!r.offer.alim && <span className="adm-alim-line">알림톡 발송 기록 없음</span>}
           <b>답변 대기</b> {offerText(r.offer.date, r.offer.times)} 제안함{' '}
           <button type="button" className="linkbtn" onClick={() => run(() => booking.offer(r.id, r.offer!.date, []))}>제안 취소</button>
           {' '}<a href={`/r/${r.id}`} target="_blank" rel="noopener noreferrer">환자 화면 보기</a>
@@ -348,7 +356,9 @@ export default function Reservations() {
             <button type="button" className={`btn ${r.visit === 'absent' ? 'primary' : 'ghost'}`} aria-pressed={r.visit === 'absent'} onClick={() => run(() => booking.update(r.id, { visit: r.visit === 'absent' ? '' : 'absent' }))}>{r.visit === 'absent' ? '✗ 안 오심' : '안 오심'}</button>
           </>
         )}
-        {r.status !== 'cancelled' && <button type="button" className="btn ghost" onClick={() => { setEdit(edit === r.id ? '' : r.id); startPanel(r, r.date, []) }}>시간 변경</button>}
+        {r.status !== 'cancelled' && (r.offer?.alim === 'sent'
+          ? <button type="button" className="btn ghost" disabled title="알림톡을 보냈습니다. 환자 답을 기다리거나 '제안 취소' 후 다시 하세요.">시간 변경 (답변 대기 중)</button>
+          : <button type="button" className="btn ghost" onClick={() => { setEdit(edit === r.id ? '' : r.id); startPanel(r, r.date, []) }}>시간 변경</button>)}
         {r.status === 'cancelled' && <button type="button" className="btn ghost" onClick={() => { if (window.confirm(`${r.name}님 취소 기록을 완전히 지울까요?\n지우면 되살릴 수 없어요.`)) run(() => booking.removeCancelled(r.id)) }}>✕ 기록 지우기</button>}
         {r.status !== 'cancelled' && <button type="button" className="btn ghost" onClick={() => { if (window.confirm(`${r.name}님 예약을 취소할까요?`)) run(() => booking.update(r.id, { status: 'cancelled' })) }}>취소</button>}
         {/* 확정·취소는 알림톡이 자동으로 가므로 직접 안내 버튼은 접어 둡니다 */}
@@ -372,7 +382,7 @@ export default function Reservations() {
             : <><p>자동 복사가 안 됐습니다. 아래 글을 직접 복사해 주세요.</p><textarea readOnly rows={8} value={notice(r)} onFocus={(e) => e.target.select()} /></>}
         </div>
       )}
-      {edit === r.id && panel(r)}
+      {edit === r.id && r.offer?.alim !== 'sent' && panel(r)}
     </article>
   )
 
