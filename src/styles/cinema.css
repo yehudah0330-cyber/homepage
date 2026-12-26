@@ -327,7 +327,7 @@
 
 /* ── 진료 과정: 둥근 사진 네 장을 나란히 (화면이 멈추지 않습니다) ── */
 .cx-sec ol.cx-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem 1rem; }
-.cx-steps li { text-align: center; word-break: keep-all; }
+.cx-steps li { min-width: 0; text-align: center; word-break: keep-all; }
 .cx-steps img { width: min(8rem, 100%); aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 2px solid var(--gold); box-shadow: 0 0 0 5px rgba(13, 22, 48, .9), 0 18px 40px rgba(3, 8, 24, .5); }
 .cx-steps li:first-child img { object-position: 50% 80%; }
 .cx-steps b { display: block; margin-top: .9rem; font-family: var(--serif); font-size: 1.4rem; color: var(--gold); }
