@@ -145,6 +145,9 @@ export function useHeroScene(hero: RefObject<HTMLElement>, canvas: RefObject<HTM
       box.style.setProperty('--px', `${(-at.x * 18).toFixed(2)}px`)
       box.style.setProperty('--py', `${(-at.y * 12 + Math.max(0, -r.top) * 0.22).toFixed(2)}px`)
 
+      // 아래로 내리면 찻잔 쪽으로 다가갑니다 (첫 화면의 60%를 내리면 끝까지 확대)
+      box.style.setProperty('--out', clamp(-r.top / (r.height * 0.6)).toFixed(4))
+
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       const W = Math.round(r.width * dpr)
       const H = Math.round(r.height * dpr)
