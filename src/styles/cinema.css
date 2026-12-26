@@ -324,3 +324,107 @@
 .cx-doctor-quote { font-size: clamp(1.4rem, 3vw, 2.1rem); font-weight: 700; line-height: 1.5; word-break: keep-all; margin-bottom: 1.2rem; }
 .cx-doctor-name { margin-bottom: 1.2rem; }
 @media (min-width: 800px) { .cx-doctor-in { grid-template-columns: 20rem 1fr; gap: 3.5rem; justify-items: start; text-align: left; } }
+
+/* ── 진료 과정 무대: 둥근 달창 안에서 장면이 바뀝니다 (fx.ts 의 useJourney 가 .pin 을 붙임) ── */
+.cx-moon, .cx-rail { display: none; }
+.cx-journey.pin { height: 340vh; padding: 0; overflow: clip; }
+.pin .cx-stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
+.pin .cx-stage-in { height: 100%; padding-top: 4.6rem; padding-bottom: 5.4rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; justify-items: center; align-content: center; gap: .9rem; text-align: center; }
+.pin .cx-head { margin: 0; }
+.pin .cx-head p, .pin .cx-flow-line, .pin .cx-no { display: none; }
+.pin .cx-moon { display: block; position: relative; height: 100%; max-height: min(66vw, 38svh); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--indigo); box-shadow: 0 0 0 .45rem rgba(13, 22, 48, .9), 0 0 0 calc(.45rem + 2px) var(--gold), 0 30px 80px rgba(3, 8, 24, .6); }
+.cx-moon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: circle(calc(var(--k, 0) * 72%) at 50% 50%); scale: calc(1.16 - var(--k, 0) * .12); }
+.cx-moon img:nth-child(1) { object-position: 50% 50%; transform-origin: 50% 78%; transform: scale(1.35); }
+.cx-moon img:nth-child(2) { object-position: 0 50%; }
+.cx-moon img:nth-child(3) { object-position: 75% 50%; }
+.cx-moon img:nth-child(4) { object-position: 12% 50%; }
+.pin .cx-flow { width: 100%; }
+.pin .cx-flow ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.site .pin .cx-flow li { grid-area: 1 / 1; display: block; opacity: 0; translate: 0 1.2rem; transition: opacity .35s, translate .5s cubic-bezier(.16, 1, .3, 1); }
+.site .pin .cx-flow li.now { opacity: 1; translate: 0 0; transition-delay: .12s; }
+.site .pin .cx-flow li b { font-size: 2.3rem; color: var(--gold); }
+.pin .cx-flow li p { font-size: 1.05rem; line-height: 1.65; color: #e6eaf5; }
+.pin .cx-rail { display: flex; gap: .3rem; }
+.cx-rail button { min-width: 3.4rem; min-height: 44px; padding: 0 .5rem; border: 0; border-bottom: 2px solid rgba(255, 255, 255, .2); background: none; color: #bfc7de; font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; transition: color .3s, border-color .3s; }
+.cx-rail button:hover { color: #fff; }
+.cx-rail button[aria-current] { color: var(--gold); border-color: var(--gold); font-weight: 700; }
+@media (min-width: 900px) {
+  .cx-journey.pin { height: 400vh; }
+  .pin .cx-stage-in { grid-template-columns: minmax(0, 1fr) min(36vw, 60svh); grid-template-rows: 1fr auto auto 1fr; column-gap: 8rem; row-gap: 1.6rem; justify-items: start; text-align: left; padding-bottom: 2rem; }
+  .pin .cx-head { grid-area: 1 / 1; align-self: end; }
+  .pin .cx-flow { grid-area: 2 / 1; }
+  .pin .cx-rail { grid-area: 3 / 1; }
+  .pin .cx-moon { grid-area: 1 / 2 / -1 / 3; align-self: center; width: 100%; height: auto; max-height: none; translate: -6.5rem -.6rem; }
+  .site .pin .cx-head h2 { font-size: 1.6rem; color: #dfe4f2; }
+  .site .pin .cx-flow li b { font-size: 4rem; }
+  .pin .cx-flow li p { margin-top: .8rem; max-width: 24rem; font-size: 1.2rem; }
+  .cx-rail button { min-width: 4.4rem; text-align: left; padding: 0; }
+}
+
+/* ── 원장 말씀: 읽는 속도에 맞춰 한 단어씩 또렷해집니다 ── */
+.cx-words span { opacity: calc(.24 + .76 * clamp(0, var(--p, 1) * var(--n) - var(--i), 1)); }
+.cx-doctor-in img { border-radius: 24px; }
+
+/* ── 종이 위에 비치는 나뭇잎 햇살 ── */
+.cx-doctor, .cx-time { isolation: isolate; overflow: hidden; }
+.cx-doctor::before, .cx-time::before { content: ''; position: absolute; z-index: -1; top: -14%; right: -8%; width: max(46rem, 74%); height: 128%; background: url('/images/leaf-shade.svg') 100% 0 / cover no-repeat; opacity: .5; transform-origin: 100% 0; pointer-events: none; }
+.cx-time::before { top: -30%; opacity: .36; }
+
+
+@media (prefers-reduced-motion: no-preference) {
+  .cx-doctor::before, .cx-time::before { animation: cx-sway 13s ease-in-out infinite alternate; }
+  .cx-time::before { animation-duration: 17s; }
+  @keyframes cx-sway { from { transform: rotate(-1.6deg) translate3d(0, 0, 0); } to { transform: rotate(2.2deg) translate3d(-1.2%, 1%, 0); } }
+}
+
+/* ── 첫 화면 아침 햇살 ── */
+.cx-sun { position: absolute; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
+.cx-sun i { position: absolute; top: -25%; height: 150%; width: 9%; left: 52%; transform: rotate(32deg); transform-origin: 50% 0; background: linear-gradient(90deg, transparent, rgba(255, 224, 158, .5), transparent); -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 85%); mask-image: linear-gradient(180deg, #000 30%, transparent 85%); }
+.cx-sun i:nth-of-type(2) { left: 68%; width: 15%; opacity: .8; }
+.cx-sun i:nth-of-type(3) { left: 86%; width: 6%; }
+.cx-sun b { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff1c4; box-shadow: 0 0 8px 2px rgba(255, 226, 160, .7); opacity: .6; }
+
+/* ── 몸 그림: 불편한 곳 고르기 ── */
+.cx-body-in { display: grid; gap: 1.6rem; justify-items: center; }
+.cx-figure { position: relative; width: min(8.5rem, 40vw); aspect-ratio: 200 / 420; }
+.cx-figure svg { width: 100%; height: 100%; fill: #2c3d70; }
+.site .cx-spot { position: absolute; width: 2.4rem; height: 2.4rem; min-height: 0; translate: -50% -50%; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: radial-gradient(circle, var(--gold) 0 30%, transparent 33%); box-shadow: inset 0 0 0 2px rgba(234, 180, 88, .55); }
+.site .cx-spot[aria-pressed='true'] { background: radial-gradient(circle, #fff3d0 0 42%, rgba(234, 180, 88, .55) 45%); box-shadow: 0 0 0 4px var(--gold), 0 0 28px 8px rgba(234, 180, 88, .6); }
+.cx-answer { width: 100%; max-width: 34rem; scroll-margin-bottom: 6rem; }
+.cx-body .cx-head { margin-bottom: 1.2rem; }
+.cx-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.site .cx-chips button { padding: .45rem .9rem; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .34); background: transparent; color: #eef1f8; font: inherit; font-weight: 700; cursor: pointer; }
+.site .cx-chips button[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: #231603; }
+.cx-answer-card { background: var(--card); color: var(--ink); border-radius: 22px; padding: 1.5rem; word-break: keep-all; }
+.site .cx-answer-card h3 { margin: 0; font-family: var(--serif); font-size: 1.6rem; color: var(--green-dark); }
+.cx-answer-card p { margin: .5rem 0 .8rem; }
+.cx-answer-card ul { margin-bottom: 1rem; }
+.cx-answer-card li a { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem 0; font-weight: 800; color: var(--indigo-2); }
+
+/* ── 진료 안내 옆 약초 줄기: 내리는 만큼 먹으로 그려집니다 ── */
+.cx-care > .site-wrap { position: relative; padding-left: 3rem; }
+.cx-vine { position: absolute; top: 0; bottom: 0; left: .5rem; width: 2rem; pointer-events: none; }
+.cx-vine svg { width: 100%; height: 100%; overflow: visible; clip-path: inset(0 -100% calc((1 - var(--p, 1)) * 100%) -100%); }
+.cx-vine path { fill: none; stroke: #2b332b; stroke-width: 3px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cx-vine i { position: absolute; width: 1.5rem; height: .75rem; margin-top: -.375rem; background: #56684a; border-radius: 0 100% 0 100%; transform-origin: 0 50%; scale: clamp(0, (var(--p, 1) - var(--t)) * 14, 1); }
+@media (min-width: 900px) {
+  .cx-body-in { grid-template-columns: 1fr 1.4fr; align-items: center; }
+  .cx-figure { width: min(12rem, 28svh); }
+  .cx-sec.cx-body { padding: 3rem 0; }
+  .cx-care > .site-wrap { padding-left: 6.5rem; }
+  .cx-vine { left: 1.4rem; width: 3.6rem; }
+  .cx-vine i { width: 2.4rem; height: 1.2rem; margin-top: -.6rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cx-sun { animation: cx-dawn 3.5s ease-out 1s both; }
+  .cx-sun i { animation: cx-beam 9s ease-in-out infinite alternate; }
+  .cx-sun i:nth-of-type(2) { animation-duration: 13s; }
+  .cx-sun b { animation: cx-mote 10s ease-in-out infinite alternate; }
+  .cx-answer-card { animation: cx-pop .45s cubic-bezier(.16, 1, .3, 1); }
+  .cx-spot { animation: cx-ping 2.4s ease-out infinite; }
+  @keyframes cx-dawn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes cx-beam { from { opacity: .35; translate: -1.2rem 0; } to { opacity: 1; translate: 1.2rem 0; } }
+  @keyframes cx-mote { from { translate: 0 0; opacity: .15; } to { translate: -2rem 3.5rem; opacity: .9; } }
+  @keyframes cx-pop { from { opacity: 0; translate: 0 .8rem; } }
+  @keyframes cx-ping { 0% { outline: 2px solid rgba(234, 180, 88, .8); outline-offset: 0; } 70%, 100% { outline: 2px solid transparent; outline-offset: .7rem; } }
+}

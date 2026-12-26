@@ -93,6 +93,63 @@ export function usePointerFx(root: RefObject<HTMLElement>) {
   }, [root])
 }
 
+/** 진료 과정: 무대를 화면에 붙잡아 두고, 스크롤한 만큼 다음 장면을 엽니다. 돌려주는 함수는 n번째 장면으로 이동합니다. */
+export function useJourney(ref: RefObject<HTMLElement>) {
+  useEffect(() => {
+    const el = ref.current
+    const stage = el?.querySelector<HTMLElement>('.cx-stage')
+    const inner = el?.querySelector<HTMLElement>('.cx-stage-in')
+    const head = el?.querySelector<HTMLElement>('.cx-head')
+    const moon = el?.querySelector<HTMLElement>('.cx-moon')
+    if (!el || !stage || !inner || !head || !moon || still()) return
+    const steps = [...el.querySelectorAll<HTMLElement>('[data-step]')]
+    const pics = [...el.querySelectorAll<HTMLElement>('.cx-moon img')]
+    const dots = [...el.querySelectorAll<HTMLElement>('.cx-rail button')]
+    const last = steps.length - 1
+
+    let raf = 0
+    const paint = () => {
+      raf = 0
+      if (!el.classList.contains('pin')) return
+      const r = el.getBoundingClientRect()
+      const at = clamp(-r.top / (r.height - stage.offsetHeight)) * last
+      const now = Math.round(at)
+      steps.forEach((n, i) => n.classList.toggle('now', i === now))
+      dots.forEach((n, i) => (i === now ? n.setAttribute('aria-current', 'step') : n.removeAttribute('aria-current')))
+      // 장면이 바뀌는 가운데 구간에서만 다음 사진이 동그랗게 열립니다
+      pics.forEach((n, i) => n.style.setProperty('--k', i === 0 ? '1' : clamp((at - i + 0.75) / 0.5).toFixed(4)))
+    }
+    const ask = () => { if (!raf) raf = requestAnimationFrame(paint) }
+    // 글씨를 크게 하거나 화면이 낮아 한 화면에 다 들어가지 않으면 보통 목록으로 둡니다
+    const fit = () => {
+      el.classList.add('pin')
+      if (inner.scrollHeight > stage.clientHeight + 1 || inner.scrollWidth > inner.clientWidth + 1 || moon.offsetHeight < 150) el.classList.remove('pin')
+      ask()
+    }
+    fit()
+    document.fonts?.ready.then(fit)
+    const ro = new ResizeObserver(fit)
+    ro.observe(head)
+    window.addEventListener('scroll', ask, { passive: true })
+    window.addEventListener('resize', fit)
+    return () => {
+      ro.disconnect()
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', ask)
+      window.removeEventListener('resize', fit)
+      el.classList.remove('pin')
+    }
+  }, [ref])
+
+  return (i: number) => {
+    const el = ref.current
+    const stage = el?.querySelector<HTMLElement>('.cx-stage')
+    if (!el || !stage) return
+    const top = el.getBoundingClientRect().top + window.scrollY
+    window.scrollTo({ top: top + ((el.offsetHeight - stage.offsetHeight) * i) / (el.querySelectorAll('[data-step]').length - 1), behavior: 'smooth' })
+  }
+}
+
 // 사진(hero.jpg) 속 찻잔 입구의 위치. 사진을 바꾸면 이 값도 바꿔야 합니다.
 const CUP = { w: 1920, h: 1072, x: 962, y: 812, mouth: 205 }
 
