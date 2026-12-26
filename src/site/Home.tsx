@@ -8,7 +8,7 @@ import blogPosts from '../data/blog.json'
 import type { Column, Notice } from '../data/types'
 import { DAY_NAMES, prettyTime } from '../lib/date'
 import { todayState, type TodayState } from '../lib/schedule'
-import { useHeroScene, useJourney, usePointerFx, useScrollFx } from './fx'
+import { useHeroScene, usePointerFx, useScrollFx } from './fx'
 import { Icon } from './Icon'
 import { tel } from './SiteLayout'
 
@@ -46,10 +46,8 @@ export default function SiteHome() {
   const root = useRef<HTMLElement>(null)
   const hero = useRef<HTMLElement>(null)
   const steam = useRef<HTMLCanvasElement>(null)
-  const journey = useRef<HTMLElement>(null)
 
   useHeroScene(hero, steam)
-  const goStep = useJourney(journey)
   usePointerFx(root)
   useScrollFx(root, [columns.length])
 
@@ -183,33 +181,21 @@ export default function SiteHome() {
         </div>
       </section>
 
-      {/* 진료 과정: 화면이 멈춘 채 스크롤에 따라 사진과 글이 바뀝니다. 움직임을 줄인 기기나 자리가 모자란 화면에서는 보통 목록으로 보입니다 */}
-      <section ref={journey} className="cx-sec cx-dark cx-journey">
-        <div className="cx-stage">
-          <div className="site-wrap cx-stage-in">
-            <div className="cx-head" data-reveal>
-              <h2>진료는 이렇게 진행됩니다</h2>
-              <p>한 분 한 분의 이야기를 충분히 듣고 진료합니다.</p>
-            </div>
-            <div className="cx-flow" data-scrub>
-              <span className="cx-flow-line" aria-hidden="true"><i /></span>
-              <ol>
-                {FLOW.map((f, i) => (
-                  <li key={f.name} data-step>
-                    <span className="cx-no" aria-hidden="true">{i + 1}</span>
-                    <b>{f.name}</b>
-                    <p>{f.text}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <div className="cx-moon" aria-hidden="true">
-              {FLOW.map((f) => <img key={f.name} src={f.image} alt="" loading="lazy" />)}
-            </div>
-            <div className="cx-rail" role="group" aria-label="진료 과정 단계">
-              {FLOW.map((f, i) => <button key={f.name} type="button" onClick={() => goStep(i)}>{f.name}</button>)}
-            </div>
+      <section className="cx-sec cx-dark">
+        <div className="site-wrap">
+          <div className="cx-head" data-reveal>
+            <h2>진료는 이렇게 진행됩니다</h2>
+            <p>한 분 한 분의 이야기를 충분히 듣고 진료합니다.</p>
           </div>
+          <ol className="cx-steps">
+            {FLOW.map((f, i) => (
+              <li key={f.name} data-reveal style={nth(i)}>
+                <img src={f.image} alt="" loading="lazy" />
+                <b>{i + 1}. {f.name}</b>
+                <p>{f.text}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 

@@ -325,40 +325,16 @@
 .cx-doctor-name { margin-bottom: 1.2rem; }
 @media (min-width: 800px) { .cx-doctor-in { grid-template-columns: 20rem 1fr; gap: 3.5rem; justify-items: start; text-align: left; } }
 
-/* ── 진료 과정 무대: 둥근 달창 안에서 장면이 바뀝니다 (fx.ts 의 useJourney 가 .pin 을 붙임) ── */
-.cx-moon, .cx-rail { display: none; }
-.cx-journey.pin { height: 340vh; padding: 0; overflow: clip; }
-.pin .cx-stage { position: sticky; top: 0; height: 100vh; height: 100svh; }
-.pin .cx-stage-in { height: 100%; padding-top: 4.6rem; padding-bottom: 5.4rem; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; justify-items: center; align-content: center; gap: .9rem; text-align: center; }
-.pin .cx-head { margin: 0; }
-.pin .cx-head p, .pin .cx-flow-line, .pin .cx-no { display: none; }
-.pin .cx-moon { display: block; position: relative; height: 100%; max-height: min(66vw, 38svh); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--indigo); box-shadow: 0 0 0 .45rem rgba(13, 22, 48, .9), 0 0 0 calc(.45rem + 2px) var(--gold), 0 30px 80px rgba(3, 8, 24, .6); }
-.cx-moon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: circle(calc(var(--k, 0) * 72%) at 50% 50%); scale: calc(1.16 - var(--k, 0) * .12); }
-.cx-moon img:nth-child(1) { object-position: 50% 50%; transform-origin: 50% 78%; transform: scale(1.35); }
-.cx-moon img:nth-child(2) { object-position: 0 50%; }
-.cx-moon img:nth-child(3) { object-position: 75% 50%; }
-.cx-moon img:nth-child(4) { object-position: 12% 50%; }
-.pin .cx-flow { width: 100%; }
-.pin .cx-flow ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
-.site .pin .cx-flow li { grid-area: 1 / 1; display: block; opacity: 0; translate: 0 1.2rem; transition: opacity .35s, translate .5s cubic-bezier(.16, 1, .3, 1); }
-.site .pin .cx-flow li.now { opacity: 1; translate: 0 0; transition-delay: .12s; }
-.site .pin .cx-flow li b { font-size: 2.3rem; color: var(--gold); }
-.pin .cx-flow li p { font-size: 1.05rem; line-height: 1.65; color: #e6eaf5; }
-.pin .cx-rail { display: flex; gap: .3rem; }
-.cx-rail button { min-width: 3.4rem; min-height: 44px; padding: 0 .5rem; border: 0; border-bottom: 2px solid rgba(255, 255, 255, .2); background: none; color: #bfc7de; font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap; transition: color .3s, border-color .3s; }
-.cx-rail button:hover { color: #fff; }
-.cx-rail button[aria-current] { color: var(--gold); border-color: var(--gold); font-weight: 700; }
+/* ── 진료 과정: 둥근 사진 네 장을 나란히 (화면이 멈추지 않습니다) ── */
+.cx-sec ol.cx-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem 1rem; }
+.cx-steps li { text-align: center; word-break: keep-all; }
+.cx-steps img { width: min(8rem, 100%); aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 2px solid var(--gold); box-shadow: 0 0 0 5px rgba(13, 22, 48, .9), 0 18px 40px rgba(3, 8, 24, .5); }
+.cx-steps li:first-child img { object-position: 50% 80%; }
+.cx-steps b { display: block; margin-top: .9rem; font-family: var(--serif); font-size: 1.4rem; color: var(--gold); }
+.cx-steps p { margin: .4rem 0 0; font-size: .95rem; color: #d5dbeb; }
 @media (min-width: 900px) {
-  .cx-journey.pin { height: 400vh; }
-  .pin .cx-stage-in { grid-template-columns: minmax(0, 1fr) min(36vw, 60svh); grid-template-rows: 1fr auto auto 1fr; column-gap: 8rem; row-gap: 1.6rem; justify-items: start; text-align: left; padding-bottom: 2rem; }
-  .pin .cx-head { grid-area: 1 / 1; align-self: end; }
-  .pin .cx-flow { grid-area: 2 / 1; }
-  .pin .cx-rail { grid-area: 3 / 1; }
-  .pin .cx-moon { grid-area: 1 / 2 / -1 / 3; align-self: center; width: 100%; height: auto; max-height: none; translate: -6.5rem -.6rem; }
-  .site .pin .cx-head h2 { font-size: 1.6rem; color: #dfe4f2; }
-  .site .pin .cx-flow li b { font-size: 4rem; }
-  .pin .cx-flow li p { margin-top: .8rem; max-width: 24rem; font-size: 1.2rem; }
-  .cx-rail button { min-width: 4.4rem; text-align: left; padding: 0; }
+  .cx-sec ol.cx-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.6rem; }
+  .cx-steps img { width: min(11rem, 100%); }
 }
 
 /* ── 원장 말씀: 읽는 속도에 맞춰 한 단어씩 또렷해집니다 ── */
