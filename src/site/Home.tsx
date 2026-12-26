@@ -212,6 +212,13 @@ export default function SiteHome() {
         </div>
       </section>
 
+      {/* 한의원 둘러보기: 설명 없이 낮은 띠에서 사진이 천천히 움직이며 바뀝니다 */}
+      <section className="cx-rooms" aria-label="한의원 내부 모습">
+        {['desk', 'lounge', 'treatment'].map((f, i) => (
+          <img key={f} src={`/images/clinic/room-${f}.jpg`} alt={`${clinic.name} 내부`} width={1600} height={1200} loading="lazy" style={nth(i)} />
+        ))}
+      </section>
+
       <section className="cx-sec cx-time">
         <div className="site-wrap">
           <div className="cx-head" data-reveal>
