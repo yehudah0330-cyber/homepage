@@ -51,6 +51,16 @@ export default function SiteHome() {
   usePointerFx(root)
   useScrollFx(root, [columns.length])
 
+  // 사진이 화면에 들어올 때마다 접수실부터 다시 시작합니다
+  const rooms = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = rooms.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => el.classList.toggle('cx-play', e.isIntersecting), { threshold: 0.2 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+
   useEffect(() => {
     const t = setInterval(() => setState((s) => (s ? todayState(new Date(), closedRef.current) : s)), 60000)
     return () => clearInterval(t)
@@ -212,8 +222,8 @@ export default function SiteHome() {
         </div>
       </section>
 
-      {/* 한의원 둘러보기: 설명 없이 낮은 띠에서 사진이 천천히 움직이며 바뀝니다 */}
-      <section className="cx-rooms" aria-label="한의원 내부 모습">
+      {/* 한의원 둘러보기: 설명 없이 접수실 → 대기실 → 치료실 사진이 천천히 바뀝니다 */}
+      <section className="cx-rooms" ref={rooms} aria-label="한의원 내부 모습">
         {['desk', 'lounge', 'treatment'].map((f, i) => (
           <img key={f} src={`/images/clinic/room-${f}.jpg`} alt={`${clinic.name} 내부`} width={1600} height={1200} loading="lazy" style={nth(i)} />
         ))}
